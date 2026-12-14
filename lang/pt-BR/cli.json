@@ -13,7 +13,8 @@
         "convite_criar": "convite:criar [--email=] [--dias=7]      gera um convite e mostra o link (uma vez só)",
         "token_criar": "token:criar --email= --nome= [--permissao=so_ver|ver_e_mudar] [--dias=]  cria um token da API",
         "token_listar": "token:listar --email=                   lista os tokens da conta",
-        "token_revogar": "token:revogar --email= --id=            revoga um token"
+        "token_revogar": "token:revogar --email= --id=            revoga um token",
+        "nota_recalcular_diario": "nota:recalcular-diario [--hora=3]         recalcula as notas das contas cuja madrugada já passou (cron de hora em hora)"
     },
     "migrar": {
         "aplicado": "  aplicado: {arquivo}",
@@ -61,5 +62,8 @@
         "nenhum": "Esta conta não tem tokens.",
         "linha": "  {id}  {nome}  ({permissao}, {situacao}, último uso: {uso})",
         "revogado": "Token revogado: deixa de valer na hora."
+    },
+    "nota": {
+        "recalculadas": "Notas recalculadas em {recalculadas, plural, one {# conta} other {# contas}} (de {verificadas} verificadas)."
     }
 }

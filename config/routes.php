@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Controllers\Api\EsteiraController;
 use App\Controllers\Api\EuController;
+use App\Controllers\Api\FilasController;
 use App\Controllers\Api\GeralController;
+use App\Controllers\Api\RotinasController;
 use App\Controllers\Api\TarefasController;
 use App\Controllers\Tela\AcessoController;
 use App\Controllers\Tela\AdminController;
@@ -103,6 +105,33 @@ return static function (App $app, array $config): void {
         $g->patch('/tarefas/' . $codigo . '/passos/{passo:[0-9]+}', [TarefasController::class, 'editarPasso']);
         $g->post('/tarefas/' . $codigo . '/passos/{passo:[0-9]+}/marcar', [TarefasController::class, 'marcarPasso']);
         $g->post('/tarefas/' . $codigo . '/passos/{passo:[0-9]+}/arquivar', [TarefasController::class, 'arquivarPasso']);
+
+        // Orvalho: rotinas e checklist
+        $g->get('/rotinas', [RotinasController::class, 'listar']);
+        $g->post('/rotinas', [RotinasController::class, 'criar']);
+        $g->get('/rotinas/' . $codigo, [RotinasController::class, 'ver']);
+        $g->patch('/rotinas/' . $codigo, [RotinasController::class, 'editar']);
+        $g->post('/rotinas/' . $codigo . '/fechar', [RotinasController::class, 'fechar']);
+        $g->post('/rotinas/' . $codigo . '/aceitar-oferta', [RotinasController::class, 'aceitarOferta']);
+        $g->post('/rotinas/' . $codigo . '/status', [RotinasController::class, 'mudarStatus']);
+        $g->get('/rotinas/' . $codigo . '/fechamentos', [RotinasController::class, 'fechamentos']);
+        $g->get('/rotinas/' . $codigo . '/historico', [GeralController::class, 'historico']);
+        $g->post('/rotinas/' . $codigo . '/passos', [RotinasController::class, 'criarPasso']);
+        $g->put('/rotinas/' . $codigo . '/passos/ordem', [RotinasController::class, 'reordenarPassos']);
+        $g->patch('/rotinas/' . $codigo . '/passos/{passo:[0-9]+}', [RotinasController::class, 'editarPasso']);
+        $g->post('/rotinas/' . $codigo . '/passos/{passo:[0-9]+}/marcar', [RotinasController::class, 'marcarPasso']);
+        $g->post('/rotinas/' . $codigo . '/passos/{passo:[0-9]+}/arquivar', [RotinasController::class, 'arquivarPasso']);
+
+        // Verdandi: filas, modo foco, adiar e a nota
+        $g->get('/fila/acs', [FilasController::class, 'acs']);
+        $g->get('/fila/prjs', [FilasController::class, 'prjs']);
+        $g->get('/fila/tarefas', [FilasController::class, 'tarefas']);
+        $g->get('/fila/proximo', [FilasController::class, 'proximo']);
+        $g->post('/fila/adiar', [FilasController::class, 'adiar']);
+        $g->get('/por-que/' . $codigo, [FilasController::class, 'porQue']);
+        $g->get('/prioridade', [FilasController::class, 'verConfig']);
+        $g->get('/prioridade/previa', [FilasController::class, 'previaConfig']);
+        $g->patch('/prioridade', [FilasController::class, 'editarConfig']);
 
         // Geral
         $g->get('/buscar', [GeralController::class, 'buscar']);

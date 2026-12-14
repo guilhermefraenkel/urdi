@@ -50,6 +50,7 @@ final class Itens
         private readonly RelogioDaConta $tempo,
         private readonly Movimentacao $movimentacao,
         private readonly Areas $areas,
+        private readonly Notas $notas,
     ) {
     }
 
@@ -202,6 +203,7 @@ final class Itens
         $antes = $this->apresentar($linha);
         $auditoriaId = $this->transacao->executar(function () use ($linha, $mudancas, $antes): int {
             $this->daConta->atualizar('item', ['id' => $linha['id']], $mudancas + $this->autoria->alteracao());
+            $this->notas->recalcularItem((int) $linha['id']);
             return $this->auditoria->registrar('item', (int) $linha['id'], 'editar', $antes, $this->apresentar($this->linha((int) $linha['id'])));
         });
         $item = $this->apresentar($this->linha((int) $linha['id']));
@@ -359,6 +361,7 @@ final class Itens
                 $mudancas['numero'] = $this->codigos->proximoNumero('area', $mudancas['area_id'], $linha['tipo'] === 'ac' ? 'ac' : 'prj');
             }
             $this->daConta->atualizar('item', ['id' => $linha['id']], $mudancas + $this->autoria->alteracao());
+            $this->notas->recalcularItem((int) $linha['id']);
             return $this->auditoria->registrar('item', (int) $linha['id'], 'mover', $antes, $this->apresentar($this->linha((int) $linha['id'])));
         });
         $item = $this->apresentar($this->linha((int) $linha['id']));

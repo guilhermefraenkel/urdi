@@ -8,6 +8,7 @@ use App\Aplicacao;
 use App\Models\Contas;
 use App\Services\Acesso\Convites;
 use App\Services\Acesso\TokensApi;
+use App\Services\Esteira\RecalculoDiario;
 use App\Suporte\Erros\ErroDominio;
 use Psr\Container\ContainerInterface;
 use App\Suporte\Banco\Conexao;
@@ -63,6 +64,7 @@ final class Console
                 'token:criar' => $this->tokenCriar($opcoes),
                 'token:listar' => $this->tokenListar($opcoes),
                 'token:revogar' => $this->tokenRevogar($opcoes),
+                'nota:recalcular-diario' => $this->recalcularDiario($opcoes),
                 'ajuda', '--help', '-h' => $this->ajuda(),
                 default => $this->desconhecido($comando),
             };
@@ -78,7 +80,7 @@ final class Console
     private function ajuda(): int
     {
         $this->linha($this->t->t('cli.ajuda.titulo', ['marca' => $this->t->t('marca.nome')]));
-        foreach (['migrar', 'migrar_situacao', 'chave_gerar', 'idioma_pseudo', 'idioma_verificar', 'verificar_publica', 'conta_admin', 'convite_criar', 'token_criar', 'token_listar', 'token_revogar'] as $c) {
+        foreach (['migrar', 'migrar_situacao', 'chave_gerar', 'idioma_pseudo', 'idioma_verificar', 'verificar_publica', 'conta_admin', 'convite_criar', 'token_criar', 'token_listar', 'token_revogar', 'nota_recalcular_diario'] as $c) {
             $this->linha('  ' . $this->t->t("cli.ajuda.{$c}"));
         }
         return 0;
@@ -297,6 +299,21 @@ final class Console
             }
         }
         return null;
+    }
+
+    /**
+     * Recálculo diário das notas: para o cron, de hora em hora. --hora= muda a hora local
+     * a partir da qual a madrugada conta (padrão 3).
+     * @param list<string> $opcoes
+     */
+    private function recalcularDiario(array $opcoes): int
+    {
+        $hora = $this->opcao($opcoes, 'hora');
+        $resultado = $this->container->get(RecalculoDiario::class)->executar(
+            $hora === null ? RecalculoDiario::HORA_PADRAO : max(0, min(23, (int) $hora)),
+        );
+        $this->linha($this->t->t('cli.nota.recalculadas', $resultado));
+        return 0;
     }
 
     private function linha(string $texto): void

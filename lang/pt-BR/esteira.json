@@ -15,5 +15,74 @@
     },
     "registro": {
         "vi_hoje": "Vi hoje"
+    },
+    "peso": {
+        "1": "normal",
+        "2": "importante",
+        "3": "essencial"
+    },
+    "nivel": {
+        "1": "muito baixa",
+        "2": "baixa",
+        "3": "média",
+        "4": "alta",
+        "5": "muito alta"
+    },
+    "porque": {
+        "area": "área {peso}",
+        "peso_ac": "AC {peso}",
+        "vinculo": "ligado a uma AC {peso}",
+        "prioridade": "prioridade {nivel}",
+        "complexidade": "complexidade {nivel}",
+        "idade": "ativo há {dias, plural, one {# dia} other {# dias}}",
+        "parada": "parado há {dias, plural, one {# dia} other {# dias}}",
+        "espera": "na fila há {dias, plural, one {# dia} other {# dias}}",
+        "separador": ", "
+    },
+    "perfil": {
+        "equilibrio": {
+            "nome": "Equilíbrio",
+            "descricao": "O meio-termo: o mais complexo primeiro, prioridade forte, idade e parada no ritmo normal."
+        },
+        "comecar_leve": {
+            "nome": "Começar pelo mais leve",
+            "descricao": "Para quem trava diante do difícil: o mais simples primeiro, para pegar embalo."
+        },
+        "nada_para_tras": {
+            "nome": "Nada fica para trás",
+            "descricao": "Para quem esquece o que parou: o que está parado sobe mais depressa."
+        },
+        "so_o_que_importa": {
+            "nome": "Só o que importa",
+            "descricao": "Seguir a prioridade quase à risca: complexidade fora da conta, prioridade muito forte."
+        },
+        "personalizado": {
+            "nome": "Personalizado",
+            "descricao": "Ajustes escolhidos por você."
+        }
+    },
+    "frequencia": {
+        "a_cada_x_horas": "a cada {horas, plural, one {# hora} other {# horas}}",
+        "diaria": "diariamente, a qualquer hora",
+        "semanal": "semanalmente",
+        "quinzenal": "quinzenalmente",
+        "mensal": "mensalmente",
+        "bimestral": "bimestralmente",
+        "trimestral": "trimestralmente",
+        "semestral": "semestralmente",
+        "anual": "anualmente",
+        "diaria_na_hora": "diariamente às {hora}",
+        "diaria_antes_da_hora": "diariamente antes das {hora}",
+        "semanal_no_dia": "semanalmente, {dia}",
+        "semanal_antes_do_dia": "semanalmente, antes de {dia}"
+    },
+    "dia_semana": {
+        "seg": "segunda",
+        "ter": "terça",
+        "qua": "quarta",
+        "qui": "quinta",
+        "sex": "sexta",
+        "sab": "sábado",
+        "dom": "domingo"
     }
 }

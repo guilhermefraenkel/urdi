@@ -73,7 +73,7 @@ Registro de outra conta responde `nao_encontrado`. Serviços de linha de comando
 
 | Porta | Quem usa | Autenticação | Origem gravada | Extras |
 |---|---|---|---|---|
-| `/api/v1` | integrações, scripts, o MCP (Fase 5) | só `Authorization: Bearer urdi_...` | `api` | limite de uso por token |
+| `/api/v1` | integrações e scripts (o servidor MCP é da Urdi Bifrost, v2, AR006-PRJ011) | só `Authorization: Bearer urdi_...` | `api` | limite de uso por token |
 | `/app/v1` | as telas (JavaScript) | cookie de sessão + `X-CSRF-Token` | `tela` | convites do administrador |
 
 A origem é sempre definida pelo servidor: o cliente não manda `origem_registro`. Um token `so_ver` só faz GET.
@@ -166,16 +166,129 @@ Toda mudança numa tarefa, inclusive nos passos, grava `atualizada_em` e movimen
 | `limite_de_uso` | 429 | limite por minuto |
 | `numero_ja_usado` | 422 | importação com número já usado |
 
+## Nota, filas e rotinas (Fase 4)
+
+### A nota
+
+- **AC e PRJ** = peso da área × fator × prioridade^E × C × idade × parada.
+- **Rotina** = peso da área × peso da AC × prioridade^E × C_rotina × espera. A espera vale só nas escorregadias que estão na fila.
+- **Quem tem nota:** só itens ativos (nunca agrupadores) e só rotinas ativas. Os outros ficam com `nota: null`.
+- **Dias:** contados em dias inteiros, no fuso da pessoa.
+- **Recálculo:**
+  - na hora, a cada mudança que afeta a nota: prioridade, complexidade, pesos, status, vínculo, movimentação e configuração;
+  - uma vez por dia, pelo comando agendado (veja abaixo);
+  - se o comando não rodou, no primeiro acesso do dia a uma fila ou ao "por que está aqui?".
+
+### Rotas (prefixe com `/api/v1` ou `/app/v1`)
+
+| Método | Caminho | O quê |
+|---|---|---|
+| GET | `/fila/acs`, `/fila/prjs` | ACs ou projetos ativos, da maior nota para a menor; filtros `area` e `tag` |
+| GET | `/fila/tarefas` | primeiro as rotinas na fila (pela nota), depois as tarefas abertas de itens ativos (pela nota do item; no mesmo item, as com prazo primeiro, da data mais próxima, depois as sem prazo, pela criação); filtros `energia` (o nível e as sem energia), `area` e `tag` |
+| GET | `/fila/proximo` | modo foco: o primeiro da fila de tarefas, sem os adiados (mesmos filtros) |
+| POST | `/fila/adiar` | `codigo` de uma tarefa ou rotina: sai do modo foco até o fim do dia local; não muda a nota nem movimenta; devolve o `proximo` |
+| GET | `/por-que/{codigo}` | "por que está aqui?" de um item ou rotina: `nota`, `fatores` (cada um com valor e efeito) e `frase` |
+| GET | `/prioridade` | a configuração atual e os perfis prontos, com nome e descrição traduzidos |
+| GET | `/prioridade/previa` | os 5 primeiros de cada fila com a configuração proposta (parâmetros na URL: `perfil` e/ou ajustes), ao lado dos atuais; **não grava** |
+| PATCH | `/prioridade` | `perfil` e/ou ajustes; grava o histórico, recalcula todas as notas e avisa `fila_reorganizada` |
+| GET, POST | `/rotinas` | listar (filtros `status`, `ac`, `area`, `na_fila`) e criar (veja abaixo) |
+| GET, PATCH | `/rotinas/{codigo}` | ver e editar (`nome`, `prioridade`, `complexidade`, `frequencia_tipo`, `frequencia_parametro`, `proxima_realizacao`) |
+| POST | `/rotinas/{codigo}/fechar` | `status` (`feito`, `feito_parcialmente`, `abandonado`), `passos` (ids feitos; sem a lista, valem os marcados) e `observacao` |
+| POST | `/rotinas/{codigo}/aceitar-oferta` | só nas fixas com a oferta de pé: fecha como abandonado e segue |
+| POST | `/rotinas/{codigo}/status` | `ativa`, `pausada`, `encerrada`; ao retomar com a data no passado, `decisao_recalcular` = `recalcular` ou `manter` |
+| GET | `/rotinas/{codigo}/fechamentos` | o histórico de agendamentos fechados |
+| GET | `/rotinas/{codigo}/historico` | o Muninn da rotina |
+| POST | `/rotinas/{codigo}/passos` | novo passo do checklist (`texto`); o código é `AR1-AC1-R1-P1` |
+| PUT | `/rotinas/{codigo}/passos/ordem` | `passos`: todos os ids, na ordem nova |
+| PATCH | `/rotinas/{codigo}/passos/{passo}` | editar o texto |
+| POST | `/rotinas/{codigo}/passos/{passo}/marcar` | `feito` neste agendamento |
+| POST | `/rotinas/{codigo}/passos/{passo}/arquivar` | arquivar |
+
+**Filas:**
+- Respeitam a fila curta (`fila_curta_qtd`, padrão 5): `{"dados": [...], "fila": {"total": 8, "mostrando": 5, "alem": 3}}`. Para a lista toda, use `?tudo=1`.
+- Cada entrada traz `posicao`. Na fila de tarefas, cada entrada traz também `tipo` (`rotina` ou `tarefa`).
+- As tarefas trazem o item dono com prioridade, complexidade, nota e tags.
+
+**Criar rotina:**
+- `ac`, `nome`, `frequencia_tipo` e `frequencia_parametro`.
+- `prioridade` e `complexidade`: 1 se não vierem, com o aviso `padrao_aplicado`.
+- `proxima_realizacao` (opcional): `AAAA-MM-DD` (00:00 local) ou `AAAA-MM-DDTHH:MM`. Sem ela, o primeiro agendamento sai da regra da frequência, a partir de agora:
+  - escorregadias: como num fechamento (diária: amanhã à 00:00);
+  - fixas: o próximo ponto do calendário.
+- `passos` (opcional): uma lista de textos.
+
+**Frequências:**
+
+| Tipo | Parâmetro |
+|---|---|
+| `a_cada_x_horas` | horas (1 a 8760) |
+| `diaria`, `semanal`, `quinzenal`, `mensal`, `bimestral`, `trimestral`, `semestral`, `anual` | — |
+| `diaria_na_hora`, `diaria_antes_da_hora` | `HH:MM` |
+| `semanal_no_dia`, `semanal_antes_do_dia` | `seg`, `ter`, `qua`, `qui`, `sex`, `sab`, `dom` |
+
+**O que a rotina traz:**
+- `na_fila`.
+- `sinal`: nas escorregadias que estão na fila desde um dia anterior, por exemplo "Na fila desde 14/12/2026. Quer fazer agora?".
+- `oferta`: nas fixas, quando o agendamento seguinte já entraria na fila.
+- `frequencia.descricao`: a frequência em palavras.
+- `passos` e `andamento_passos`.
+
+**Mudar a frequência** mantém o agendamento aberto e recalcula o "entra na fila em".
+
+**Configuração da prioridade:**
+
+| Campo | Valores |
+|---|---|
+| `perfil` | `equilibrio` (padrão), `comecar_leve`, `nada_para_tras`, `so_o_que_importa`; o resultado pode ser `personalizado` |
+| `sentido_complexidade_itens`, `sentido_complexidade_rotinas` | `mais_complexo`, `mais_simples`, `ignorar` |
+| `expoente_prioridade` | 1, 2 ou 3 |
+| `divisor_idade` | 730, 365, 180 ou `null` (desligado) |
+| `divisor_parada` | 180, 90, 30 ou `null`; vale também para a espera das rotinas |
+| `fator_vinculo_ligado` | `true` ou `false` |
+
+Mexer num ajuste vira `personalizado`. Se o resultado for igual a um perfil pronto, fica com o nome dele: escolher `equilibrio` é "voltar ao padrão".
+
+### Comando agendado
+
+```
+php bin/urdi nota:recalcular-diario [--hora=3]
+```
+
+Rode-o pelo cron **de hora em hora**. A cada vez, ele recalcula as contas que cumprem duas condições:
+- no fuso da conta, já passou da hora indicada (03:00 por padrão);
+- a conta ainda não foi recalculada naquele dia (`conta.notas_recalculadas_dia`).
+
+Assim, cada conta é recalculada uma vez por dia, na madrugada do seu fuso.
+
+### Códigos de erro e avisos da Fase 4
+
+| Código | Status | Quando |
+|---|---|---|
+| `rotina_sem_ac` | 422 | rotina sem AC, ou com um item que não é AC |
+| `frequencia_parametro` | 422 | parâmetro que não combina com o tipo de frequência |
+| `rotina_nao_ativa` | 422 | fechar uma rotina pausada ou encerrada |
+| `passo_nao_encontrado` | 404 | passo de outra rotina no fechamento |
+| `sem_oferta_de_abandono` | 409 | aceitar uma oferta que não está de pé |
+| `decisao_recalcular` | 409 | retomar com a próxima realização no passado sem `decisao_recalcular` |
+| `sem_nota` | 422 | "por que está aqui?" de algo sem nota |
+
+Avisos novos: `fila_reorganizada`, `oferta_abandono` (com `data`) e `na_fila_desde` (com `data`).
+
 ## Ganchos para os módulos seguintes
 
 Os pontos de encaixe já existem e têm testes (`tests/Integracao/Esteira/GanchosTest.php`):
 
-- **Eventos de domínio** (`App\Suporte\Eventos\Eventos`): `ouvir('item.movido', fn)` para um evento, `ouvirTudo(fn)` para todos. Cada evento leva `conta_id`, `tipo_entidade` e a linha apresentada da entidade (com `id`, `codigo` e `codigo_fragmentado`). Servem ao Drive, às métricas e ao recálculo da nota (Fase 4). São estes:
+- **Eventos de domínio** (`App\Suporte\Eventos\Eventos`): `ouvir('item.movido', fn)` para um evento, `ouvirTudo(fn)` para todos. Cada evento leva `conta_id`, `tipo_entidade` e a linha apresentada da entidade (com `id`, `codigo` e `codigo_fragmentado`). Servem ao Drive e às métricas (a nota é recalculada pelo próprio núcleo, dentro da gravação). São estes:
   - `area.criada`, `area.renomeada`, `area.arquivada`, `area.desarquivada`, `area.peso_mudou`;
   - `item.criado`, `item.renomeado`, `item.alterado`, `item.ativado`, `item.pausado`, `item.virou_ideia`, `item.encerrado`, `item.descartado`, `item.movido`, `item.movimentado`, `item.andamento`, `item.tags_mudaram`;
-  - `tarefa.criada`, `tarefa.renomeada`, `tarefa.<status>`, `tarefa.movida`.
+  - `tarefa.criada`, `tarefa.renomeada`, `tarefa.<status>`, `tarefa.movida`;
+  - `rotina.criada`, `rotina.renomeada`, `rotina.fechada` (com `status_fechamento` e `oferta_aceita`), `rotina.ativada`, `rotina.pausada`, `rotina.encerrada`.
 - **Movimentação** (`FonteDeMovimentacao`): uma classe que devolve a data mais recente de um item entra em `esteira.fontes_movimentacao`, em `config/container.php`. Assim as anotações podem movimentar o item sem mudar o núcleo.
 - **Busca** (`FonteDeBusca`): uma fonte nova entra em `esteira.fontes_busca`; os resultados aparecem em `/buscar` com o `trecho`.
-- **Pomodoro**: `Registro::registrarPomodoro($codigo, $acaoPomodoroId)` grava uma linha `pomodoro` no registro e movimenta o item.
+- **Pomodoro**: serviços internos, sem passar pela rede:
+  - `Registro::registrarPomodoro($codigo, $acaoPomodoroId)` grava uma linha `pomodoro` no registro e movimenta o item;
+  - `Filas::tarefas()` e `Filas::proximo()` consultam a fila;
+  - `Rotinas::fechar('#12', [...])` fecha as rotinas de planejamento pelo código único;
+  - `Codigos::resolver()` resolve um código.
 - **Desfazer**: `Auditoria::registrarDesfazivel('acao', fn)` ensina o núcleo a desfazer uma ação do módulo. O desfazer nunca apaga: grava uma linha nova (`desfazer`) e marca `desfeita_em`.
-- **Migração**: com a origem `importacao` no `Contexto`, `Itens::criar` e `Tarefas::criar` aceitam o `numero` vindo da planilha. As outras portas recusam o campo.
+- **Migração**: com a origem `importacao` no `Contexto`, `Itens::criar`, `Tarefas::criar` e `Rotinas::criar` aceitam o `numero` vindo da planilha. As outras portas recusam o campo.

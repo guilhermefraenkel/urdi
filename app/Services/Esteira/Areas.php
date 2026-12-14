@@ -26,6 +26,7 @@ final class Areas
         private readonly Eventos $eventos,
         private readonly RelogioDaConta $tempo,
         private readonly Tradutor $tradutor,
+        private readonly Notas $notas,
     ) {
     }
 
@@ -120,6 +121,9 @@ final class Areas
         $antes = $this->apresentar($linha);
         $auditoriaId = $this->transacao->executar(function () use ($linha, $mudancas, $antes): int {
             $this->daConta->atualizar('area', ['id' => $linha['id']], $mudancas + $this->autoria->alteracao());
+            if (isset($mudancas['peso'])) {
+                $this->notas->recalcularArea((int) $linha['id']);
+            }
             $depois = $this->apresentar($this->daConta->obter('area', ['id' => $linha['id']]));
             return $this->auditoria->registrar('area', (int) $linha['id'], 'editar', $antes, $depois);
         });

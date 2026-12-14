@@ -60,5 +60,12 @@
     "cor_nao_reconhecida": "Não reconhecemos esta cor. Use o formato #RRGGBB.",
     "chave_de_repeticao_invalida": "A chave de repetição (Idempotency-Key) precisa ter até 100 caracteres visíveis.",
     "chave_de_repeticao_usada": "Esta chave de repetição já foi usada com outro pedido. Gere uma chave nova para cada pedido.",
-    "limite_de_uso": "Muitos pedidos em pouco tempo. Espere {segundos} segundos e continue."
+    "limite_de_uso": "Muitos pedidos em pouco tempo. Espere {segundos} segundos e continue.",
+    "rotina_sem_ac": "Toda rotina pertence a uma atividade contínua (AC). Escolha a AC.",
+    "frequencia_parametro": "Esta frequência precisa de outro detalhe: horas (1 a 8760), hora no formato HH:MM ou um dia da semana (seg, ter, qua, qui, sex, sab, dom), conforme o tipo.",
+    "rotina_nao_ativa": "Esta rotina está pausada ou encerrada. Retome-a para fechar o agendamento.",
+    "passo_nao_encontrado": "Não achamos este passo na rotina.",
+    "sem_oferta_de_abandono": "Ainda não é hora de seguir para o próximo agendamento. Você pode fechar este como feito, feito em parte ou abandonado.",
+    "decisao_recalcular": "A próxima realização era {data}, que já passou. Quer recalcular a partir de agora ou manter a data?",
+    "sem_nota": "Só itens e rotinas ativos têm nota. Agrupadores não têm nota."
 }

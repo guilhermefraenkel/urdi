@@ -77,7 +77,17 @@ php bin/urdi migrar --criar-banco
 - **Códigos**: único por conta (`#12`) e fragmentado (`AR1-PRJ1-T1`), lidos com tolerância (`ar001-prj001`, `12`). Mover gera código novo e guarda o histórico.
 - **Auditoria**: toda gravação registra antes, depois, origem e autor, e devolve `auditoria_id`. Por ora, só o "vi hoje" pode ser desfeito.
 - **Repetição segura**: mande `Idempotency-Key` nas gravações; o mesmo pedido repetido em 24 horas devolve a mesma resposta.
-- Nota, filas, rotinas e "adiar" chegam na Fase 4.
+
+## Nota, filas e rotinas (Fase 4)
+
+- **Nota**: a fórmula da planilha (perfil Equilíbrio), com os perfis prontos e o ajuste fino em `/prioridade`. A prévia não grava; a mudança grava o histórico e recalcula tudo.
+- **Filas**: ACs, PRJs e tarefas (rotinas na fila primeiro), com fila curta, modo foco (`/fila/proximo`) e "adiar" até o fim do dia.
+- **Rotinas (Orvalho)**: as 13 frequências, o fechamento com histórico, a oferta de abandono nas fixas e o fator de espera nas escorregadias.
+- **Recálculo diário**: coloque no cron (ou no agendador de tarefas da hospedagem), de hora em hora:
+  ```
+  php bin/urdi nota:recalcular-diario
+  ```
+  Cada conta é recalculada uma vez por dia, depois das 03:00 do seu fuso. Se o comando não rodar, a primeira consulta do dia à fila recalcula.
 
 ## Testes
 

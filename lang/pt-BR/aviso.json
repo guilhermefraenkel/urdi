@@ -2,5 +2,8 @@
     "padrao_aplicado": "Ficaram com o padrão 1: {campos}. Você pode ajustar quando quiser.",
     "nada_mudou": "Nada mudou: já estava assim.",
     "codigo_mudou": "Este item mudou de lugar: o código {anterior} agora é {atual}.",
-    "vi_hoje_ja_registrado": "Você já registrou hoje. Está anotado."
+    "vi_hoje_ja_registrado": "Você já registrou hoje. Está anotado.",
+    "fila_reorganizada": "Sua fila foi reorganizada com o novo jeito de priorizar.",
+    "oferta_abandono": "O agendamento de {data} ficou para trás. Quer fechá-lo como abandonado e seguir?",
+    "na_fila_desde": "Na fila desde {data}. Quer fazer agora?"
 }

@@ -8,7 +8,9 @@ use App\Services\Esteira\Auditoria;
 use App\Services\Esteira\FonteDeBusca;
 use App\Services\Esteira\FonteDeMovimentacao;
 use App\Services\Esteira\Itens;
+use App\Services\Esteira\Filas;
 use App\Services\Esteira\Registro;
+use App\Services\Esteira\Rotinas;
 use App\Suporte\Contexto;
 use App\Suporte\Eventos\Eventos;
 use DateTimeImmutable;
@@ -119,6 +121,24 @@ final class GanchosTest extends CasoDeTesteBanco
         });
         $auditoria->desfazer($resultado['auditoria_id']);
         $this->assertSame([77], $desfeitos);
+    }
+
+    public function testPomodoroFechaRotinaPeloCodigoUnicoEConsultaAFila(): void
+    {
+        $token = $this->token($this->conta);
+        $this->ok($this->apiJson('POST', '/itens', $token, ['tipo' => 'ac', 'area' => 'AR1', 'nome' => 'Planejamento']), 201);
+        $rotina = $this->ok($this->apiJson('POST', '/rotinas', $token, ['ac' => 'AR1-AC1', 'nome' => 'Planejar a semana',
+            'frequencia_tipo' => 'semanal_no_dia', 'frequencia_parametro' => 'seg', 'proxima_realizacao' => '2026-12-14']), 201)['dados'];
+        $container = $this->app()->getContainer();
+        $contexto = $container->get(Contexto::class);
+        $contexto->contaId = $this->conta;
+        $contexto->origemRegistro = 'tela';
+
+        $fila = $container->get(Filas::class)->tarefas([], false);
+        $this->assertSame('Planejar a semana', $fila['dados'][0]['nome']);
+        $fechada = $container->get(Rotinas::class)->fechar('#' . $rotina['codigo'], ['status' => 'feito']);
+        $this->assertSame('2026-12-21T00:00:00-03:00', $fechada['proxima_realizacao']);
+        $this->assertSame('tela', $this->linha('SELECT origem_registro FROM rotina_fechamento')['origem_registro']);
     }
 
     public function testImportacaoPodeDarOsNumerosEOutrasPortasNao(): void

@@ -14,7 +14,7 @@ use DateTimeImmutable;
  * Última movimentação do item (regras 19 a 21): a data mais recente entre a referência,
  * o registro de andamento (inclusive "vi hoje" e Pomodoro; o desfeito não conta) e a
  * criação, atualização e conclusão das tarefas do item. Recalculada no evento que a afeta.
- * Não movimentam: marcar tags, editar o item, adiar.
+ * Não movimentam: marcar tags, editar o item, adiar. Ao fim, recalcula a nota do item.
  */
 final class Movimentacao
 {
@@ -23,6 +23,7 @@ final class Movimentacao
         private readonly DaConta $daConta,
         private readonly RelogioDaConta $tempo,
         private readonly Eventos $eventos,
+        private readonly Notas $notas,
         private readonly iterable $fontes = [],
     ) {
     }
@@ -71,5 +72,7 @@ final class Movimentacao
             $this->daConta->atualizar('item', ['id' => $itemId], ['ultima_movimentacao' => $novo]);
             $this->eventos->emitir('item.movimentado', ['conta_id' => $this->daConta->contaId(), 'item_id' => $itemId]);
         }
+        // A nota depende da movimentação e de tudo o que passa por aqui (criar, status, tarefas, registro).
+        $this->notas->recalcularItem($itemId);
     }
 }
