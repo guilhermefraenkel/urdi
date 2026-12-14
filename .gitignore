@@ -1,0 +1,31 @@
+# Dependências do Composer
+/vendor/*
+!/vendor/.htaccess
+composer.phar
+
+# Variáveis de ambiente e segredos (nunca no repositório)
+.env
+.env.*
+!.env.example
+
+# Logs e arquivos gerados
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+
+# Pseudo-língua de teste (gerada por "php bin/urdi idioma:pseudo")
+/lang/qps/
+
+# PHPUnit
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# Editores e sistema
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,12 @@
+{
+    "titulo_pagina": "Um momento",
+    "referencia": "Código para a equipe: {codigo} ({status})",
+    "nao_encontrado": "Não encontramos o que você procurou. Que tal voltar ao início?",
+    "metodo_nao_permitido": "Este endereço não aceita este tipo de pedido.",
+    "requisicao_invalida": "Não conseguimos entender este pedido. Confira os dados e tente de novo.",
+    "nao_autenticado": "Para continuar, entre na sua conta.",
+    "sem_permissao": "Esta parte não está disponível para a sua conta.",
+    "csrf_invalido": "Por segurança, não conseguimos confirmar este envio. Recarregue a página e tente de novo, com calma.",
+    "idioma_indisponivel": "Esta língua ainda não está disponível.",
+    "erro_interno": "Algo não saiu como esperado do nosso lado. Já registramos o ocorrido; tente de novo daqui a pouco."
+}

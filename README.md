@@ -1,0 +1,64 @@
+# Urdi · núcleo
+
+Urdi Fio (v1): organização pessoal para pessoas neurodivergentes. Este repositório traz o **núcleo**: esqueleto, componentes transversais, contas e acesso, esteira, nota de prioridade, filas, rotinas e a API `/api/v1`. A especificação está em `docs/` (instrução principal: "Prompt de criação do núcleo da Urdi -v4.md").
+
+Stack igual à do Midgard: PHP 8.1+ com Slim 4, PHP-DI 7, phpdotenv, PHPMailer, MySQL (utf8mb4), Bootstrap 5 e JavaScript simples, sem etapa de build. Testes com PHPUnit.
+
+## Pastas
+
+```
+app/          código (Controllers, Middlewares, Suporte, Views, Console)
+bin/urdi      linha de comando
+config/       configuração, contêiner e rotas
+database/     scripts SQL numerados (database/migrations/NNNN_nome.sql)
+docs/         especificação e docs/api.md (rotas e ganchos)
+lang/         traduções (lang/pt-BR/*.json); lang/qps = pseudo-língua de teste, gerada
+public/       a ÚNICA pasta acessível pela web (index.php e arquivos estáticos)
+storage/logs/ registros técnicos
+tests/        Unit, Http e Integracao (PHPUnit)
+```
+
+## Só `public/` é acessível pela web
+
+- **Desenvolvimento (Apache em `C:\Apache24`)**: o `httpd.conf` tem um VirtualHost `urdi` com raiz em `urdi/public`, nega a pasta `urdi` inteira e libera só `urdi/public`. O `hosts` tem `127.0.0.1 urdi`.
+- **Reserva**: o `.htaccess` da raiz reescreve tudo para `public/`; cada pasta sensível tem um `.htaccess` com `Require all denied`.
+- **Servidor**: o domínio (ou subdomínio) aponta para `public/`. Se a hospedagem não permitir, vale a reserva do `.htaccess`, como no Midgard.
+- **Conferir**: `php bin/urdi verificar-publica http://urdi`. A verificação também existe no PHPUnit: defina `URDI_URL_VERIFICACAO=http://urdi`.
+
+## Instalação na máquina de desenvolvimento
+
+```powershell
+# PHP 8.4 de C:\php e Composer do Laragon
+C:\php\php-8.4.3-Win32-vs17-x64\php.exe C:\laragon\bin\composer\composer.phar install
+copy .env.example .env
+php bin/urdi chave:gerar --gravar
+php bin/urdi migrar --criar-banco
+```
+
+## Comandos (`php bin/urdi ajuda`)
+
+| Comando | O que faz |
+|---|---|
+| `migrar [--criar-banco] [--banco=nome]` | aplica os scripts SQL pendentes e registra-os em `migracao_aplicada` |
+| `migrar:situacao` | lista os scripts aplicados e os pendentes; aponta script alterado depois de aplicado |
+| `chave:gerar [--gravar]` | gera o `APP_SECRET` |
+| `idioma:pseudo` | gera a pseudo-língua `qps` (abra a Urdi com `?idioma=qps`, fora de produção) |
+| `idioma:verificar` | aponta chaves usadas no código que faltam no pt-BR |
+| `verificar-publica [url]` | confere que só `public/` é servida |
+
+## Testes
+
+```powershell
+php vendor/bin/phpunit
+```
+
+Os testes de integração usam o banco `DB_TESTE_DATABASE` (`urdi_teste`), que é **apagado e recriado** a cada execução. Sem MySQL no ar, esses testes ficam de lado.
+
+## Decisões técnicas
+
+- **Datas em UTC**: o PHP e a sessão do MySQL rodam em UTC. O fuso de cada pessoa entra só no cálculo de "hoje" e na exibição. O Midgard usa um fuso único da aplicação; a Urdi não.
+- **Multilíngue**: nenhum texto de interface no código, nem a marca. As chaves são estáveis e ficam em JSON. As mensagens usam o formato ICU (`{nome}`, `{n, plural, ...}`), formatadas pela extensão `intl`. pt-BR é a língua padrão e a de reserva. O JavaScript recebe o catálogo por `/i18n/{idioma}.json`.
+- **CSRF**: middleware próprio (aprovado em 13/12/2026), com token HMAC ligado ao navegador (antes do login) ou à sessão (depois). Ele vale para toda rota POST, PUT, PATCH e DELETE. A API com token Bearer não usa cookie e fica fora do CSRF.
+- **Cookies**: só os essenciais (`urdi_nav` e, a partir da Fase 2, `urdi_sessao`), sempre com HttpOnly e SameSite=Lax, e com Secure sob HTTPS ou em produção.
+- **CSP restrita**: só arquivos da própria Urdi. Nada de script embutido nem de recurso de terceiros; o Bootstrap fica em `public/assets/vendor`.
+- **PHPMailer 7.4** em vez do 6.x do Midgard: a 6.x tem alertas de segurança que só foram corrigidos na 7.4.

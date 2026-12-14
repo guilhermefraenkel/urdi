@@ -1,0 +1,97 @@
+/* Urdi · visual calmo: cores suaves, letra legível, nada de vermelho. */
+
+:root {
+    --urdi-fio: #5b6f8f;          /* azul-ardósia, cor principal */
+    --urdi-fio-escuro: #46587a;
+    --urdi-musgo: #6f8a6a;
+    --urdi-ocre: #9a6b1f;         /* usado no lugar do vermelho para avisos */
+    --urdi-fundo: #f7f6f2;
+    --urdi-cartao: #ffffff;
+    --urdi-texto: #2c2f33;
+
+    --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bs-body-font-size: 1.0625rem;
+    --bs-body-line-height: 1.6;
+    --bs-body-bg: var(--urdi-fundo);
+    --bs-body-color: var(--urdi-texto);
+    --bs-primary: var(--urdi-fio);
+    --bs-primary-rgb: 91, 111, 143;
+    --bs-link-color: var(--urdi-fio-escuro);
+    --bs-link-color-rgb: 70, 88, 122;
+    --bs-link-hover-color: var(--urdi-fio);
+    /* Sem vermelho: "perigo" e validação usam o ocre */
+    --bs-danger: var(--urdi-ocre);
+    --bs-danger-rgb: 154, 107, 31;
+    --bs-form-invalid-color: var(--urdi-ocre);
+    --bs-form-invalid-border-color: var(--urdi-ocre);
+}
+
+[data-bs-theme="dark"] {
+    --urdi-fio: #9fb2d3;
+    --urdi-fio-escuro: #b9c8e2;
+    --urdi-ocre: #d9a95a;
+    --urdi-fundo: #1d2024;
+    --urdi-cartao: #262a2f;
+    --urdi-texto: #e3e3df;
+    --bs-body-bg: var(--urdi-fundo);
+    --bs-body-color: var(--urdi-texto);
+    --bs-primary: var(--urdi-fio);
+    --bs-primary-rgb: 159, 178, 211;
+    --bs-link-color: var(--urdi-fio-escuro);
+    --bs-link-color-rgb: 185, 200, 226;
+    --bs-danger: var(--urdi-ocre);
+    --bs-danger-rgb: 217, 169, 90;
+    --bs-form-invalid-color: var(--urdi-ocre);
+    --bs-form-invalid-border-color: var(--urdi-ocre);
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--urdi-fio);
+    --bs-btn-border-color: var(--urdi-fio);
+    --bs-btn-hover-bg: var(--urdi-fio-escuro);
+    --bs-btn-hover-border-color: var(--urdi-fio-escuro);
+    --bs-btn-active-bg: var(--urdi-fio-escuro);
+    --bs-btn-color: #fff;
+}
+[data-bs-theme="dark"] .btn-primary { --bs-btn-color: #1d2024; --bs-btn-hover-color: #1d2024; }
+.btn-outline-primary {
+    --bs-btn-color: var(--urdi-fio-escuro);
+    --bs-btn-border-color: var(--urdi-fio);
+    --bs-btn-hover-bg: var(--urdi-fio);
+    --bs-btn-hover-border-color: var(--urdi-fio);
+}
+
+.urdi-marca { font-weight: 600; letter-spacing: .02em; font-size: 1.25rem; }
+.urdi-topo, .urdi-rodape { background: var(--urdi-cartao); }
+
+.urdi-cartao {
+    background: var(--urdi-cartao);
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    padding: 1.25rem 1.5rem;
+    max-width: 60rem; /* folga para textos mais longos em outras línguas */
+}
+
+.urdi-pular:focus { position: absolute; top: .5rem; left: .5rem; z-index: 1000; padding: .5rem 1rem; background: var(--urdi-cartao); }
+
+:focus-visible { outline: 3px solid var(--urdi-fio); outline-offset: 2px; }
+
+/* Componente de títulos */
+.urdi-titulo { display: inline-block; cursor: help; border-radius: .25rem; }
+.urdi-titulo__principal { font-weight: 600; }
+.urdi-titulo__sec { color: var(--bs-secondary-color); }
+/* No celular, o modo "os dois" mostra o alternativo em letra menor, abaixo */
+@media (max-width: 575.98px) {
+    .urdi-titulo--both .urdi-titulo__sep { display: none; }
+    .urdi-titulo--both .urdi-titulo__sec { display: block; font-size: .8em; line-height: 1.2; }
+}
+
+.urdi-depuracao { white-space: pre-wrap; background: var(--bs-tertiary-bg); padding: 1rem; border-radius: .5rem; }
+
+/* Reduzir animações: pela preferência do sistema (e, na Fase 2, pela preferência da conta) */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+[data-reduzir-animacoes="1"] *, [data-reduzir-animacoes="1"] *::before, [data-reduzir-animacoes="1"] *::after {
+    animation: none !important; transition: none !important;
+}

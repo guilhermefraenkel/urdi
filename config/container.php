@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Middlewares\HttpsMiddleware;
+use App\Middlewares\IdiomaMiddleware;
+use App\Middlewares\NavegadorMiddleware;
+use App\Suporte\Banco\Conexao;
+use App\Suporte\Contexto;
+use App\Suporte\Erros\ManipuladorErros;
+use App\Suporte\Http\Cookies;
+use App\Suporte\Http\Csrf;
+use App\Suporte\Idioma\Formatador;
+use App\Suporte\Idioma\Titulos;
+use App\Suporte\Idioma\Tradutor;
+use App\Suporte\Log;
+use App\Suporte\Relogio;
+use App\Suporte\RelogioSistema;
+use App\Suporte\Visao\Visao;
+use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ResponseFactoryInterface;
+use Slim\Psr7\Factory\ResponseFactory;
+
+/**
+ * Definições do contêiner (PHP-DI). O resto é resolvido por autowiring.
+ *
+ * @param array<string, mixed> $config
+ * @return array<string, mixed>
+ */
+return static function (array $config): array {
+    $producao = $config['app']['ambiente'] === 'production';
+
+    return [
+        'config' => $config,
+
+        ResponseFactoryInterface::class => static fn () => new ResponseFactory(),
+        Relogio::class => static fn () => new RelogioSistema(),
+        Log::class => static fn () => new Log($config['caminhos']['logs']),
+
+        Contexto::class => static fn () => new Contexto($config['app']['idioma_padrao'], $config['app']['fuso_padrao']),
+
+        Tradutor::class => static fn (ContainerInterface $c) => new Tradutor(
+            $config['caminhos']['idiomas'],
+            $config['app']['idioma_padrao'],
+            !$producao,
+            $c->get(Contexto::class),
+            $c->get(Log::class),
+        ),
+        Formatador::class => DI\autowire(),
+        Titulos::class => DI\autowire(),
+
+        Csrf::class => static fn () => new Csrf($config['app']['segredo']),
+        Cookies::class => static fn () => new Cookies($config['cookies'], $producao),
+
+        Visao::class => static fn (ContainerInterface $c) => new Visao(
+            $config['caminhos']['visoes'],
+            $config['caminhos']['raiz'] . '/public',
+            $c->get(Tradutor::class),
+            $c->get(Titulos::class),
+            $c->get(Formatador::class),
+            $c->get(Contexto::class),
+            $c->get(Csrf::class),
+            $producao,
+        ),
+
+        ManipuladorErros::class => static fn (ContainerInterface $c) => new ManipuladorErros(
+            $c->get(ResponseFactoryInterface::class),
+            $c->get(Tradutor::class),
+            $c->get(Visao::class),
+            $c->get(Log::class),
+            (bool) $config['app']['debug'],
+        ),
+
+        HttpsMiddleware::class => static fn (ContainerInterface $c) => new HttpsMiddleware(
+            $c->get(ResponseFactoryInterface::class),
+            (bool) $config['app']['forcar_https'],
+        ),
+        NavegadorMiddleware::class => static fn (ContainerInterface $c) => new NavegadorMiddleware(
+            $c->get(Cookies::class),
+            $config['cookies']['navegador'],
+        ),
+        IdiomaMiddleware::class => static fn (ContainerInterface $c) => new IdiomaMiddleware(
+            $c->get(Tradutor::class),
+            $c->get(Contexto::class),
+            $producao,
+        ),
+
+        PDO::class => static fn () => Conexao::criar($config['db']),
+    ];
+};

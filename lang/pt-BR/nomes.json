@@ -1,0 +1,16 @@
+{
+    "skuld": { "titulo": "Skuld", "alternativo": "Planejar", "descricao": "o que será" },
+    "verdandi": { "titulo": "Verdandi", "alternativo": "Agora", "descricao": "o que está sendo" },
+    "urd": { "titulo": "Urd", "alternativo": "Como foi", "descricao": "o que foi" },
+    "yggdrasil": { "titulo": "Yggdrasil", "alternativo": "Mapa", "descricao": "o mapa da sua esteira" },
+    "mundos": { "titulo": "Mundos", "alternativo": "Áreas", "descricao": "as frentes da sua vida" },
+    "mundo": { "titulo": "Mundo", "alternativo": "Área", "descricao": "uma frente da sua vida" },
+    "orvalho": { "titulo": "Orvalho", "alternativo": "Rotinas", "descricao": "o cuidado de todo dia" },
+    "huginn": { "titulo": "Huginn", "alternativo": "Captura rápida", "descricao": "o pensamento que voa" },
+    "muninn": { "titulo": "Muninn", "alternativo": "Histórico do item", "descricao": "a memória do item" },
+    "runas": { "titulo": "Runas", "alternativo": "Tags", "descricao": "as marcas que você dá" },
+    "skald": { "titulo": "Skald", "alternativo": "Resumo do dia", "descricao": "a história do seu dia" },
+    "bragi": { "titulo": "Bragi", "alternativo": "Ajuda", "descricao": "a palavra que explica" },
+    "ting": { "titulo": "Ting", "alternativo": "Fale com a gente", "descricao": "onde a gente conversa" },
+    "ratatosk": { "titulo": "Ratatosk", "alternativo": "Equipe Urdi", "descricao": "quem leva e traz os recados" }
+}

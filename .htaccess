@@ -1,0 +1,27 @@
+# Urdi · proteção de reserva da raiz do projeto.
+# O caminho certo é o VirtualHost (ou a raiz do domínio) apontando para public/.
+# Se mesmo assim a raiz do projeto for servida, nada fora de public/ é entregue:
+# todo pedido é reescrito para public/, onde só existem o index.php e os arquivos estáticos.
+
+Options -Indexes -MultiViews
+DirectoryIndex disabled
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Repassa o cabeçalho Authorization (token Bearer da API) ao PHP
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteRule ^public/ - [L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Sem mod_rewrite, nada da raiz é servido (falha fechada).
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+# Arquivos ocultos (.env, .git, .htaccess...) nunca, em pasta nenhuma.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

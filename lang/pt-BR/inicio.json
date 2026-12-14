@@ -1,0 +1,33 @@
+{
+    "titulo_pagina": "Início",
+    "boas_vindas": "Boas-vindas à {marca}",
+    "a_caminho": "O alicerce está pronto. As telas da esteira estão a caminho.",
+    "idioma": "Língua",
+    "nornas": {
+        "titulo": "As três Nornas",
+        "explicacao": "Passe o mouse, use o teclado ou toque e segure num nome para ver a outra metade.",
+        "modo": "Como mostrar os nomes",
+        "aplicar": "Ver assim",
+        "nao_grava": "Por enquanto a escolha vale só para esta página; as preferências chegam com as contas."
+    },
+    "nomes": {
+        "titulo": "Os nomes da Urdi nos três modos",
+        "pelo_js": "O mesmo componente, montado pelo JavaScript:"
+    },
+    "formatos": {
+        "titulo": "Língua, fuso e formatos",
+        "idioma": "Língua",
+        "fuso": "Fuso horário",
+        "agora": "Agora",
+        "numero": "Um número",
+        "pelo_js": "Agora, pelo JavaScript"
+    },
+    "csrf": {
+        "titulo": "Proteção dos envios (só em desenvolvimento)",
+        "explicacao": "Os dois primeiros botões enviam com o token e são aceitos; o terceiro envia sem o token e é recusado com gentileza.",
+        "formulario": "Enviar pelo formulário",
+        "javascript": "Enviar pelo JavaScript",
+        "sem_token": "Enviar sem o token",
+        "aceito": "Envio aceito: o token conferiu."
+    }
+}

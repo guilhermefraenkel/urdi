@@ -1,0 +1,44 @@
+{
+    "falha": "Não deu certo: {mensagem}",
+    "desconhecido": "Não conheço o comando \"{comando}\".",
+    "ajuda": {
+        "titulo": "{marca} · comandos (php bin/urdi <comando>):",
+        "migrar": "migrar [--criar-banco] [--banco=nome]   aplica os scripts SQL pendentes",
+        "migrar_situacao": "migrar:situacao                        mostra os scripts aplicados e os pendentes",
+        "chave_gerar": "chave:gerar [--gravar]                 gera o APP_SECRET (e grava no .env, se estiver vazio)",
+        "idioma_pseudo": "idioma:pseudo                          gera a pseudo-língua de teste (qps) a partir do pt-BR",
+        "idioma_verificar": "idioma:verificar                       aponta chaves usadas no código que faltam no pt-BR",
+        "verificar_publica": "verificar-publica [url]                confere que só a pasta public/ é servida"
+    },
+    "migrar": {
+        "aplicado": "  aplicado: {arquivo}",
+        "alterado": "  atenção: {arquivo} mudou depois de aplicado (não será aplicado de novo; crie um script novo)",
+        "nada_pendente": "Nenhum script pendente em {banco}.",
+        "concluido": "{n, plural, one {# script aplicado} other {# scripts aplicados}} em {banco}."
+    },
+    "situacao": {
+        "aplicado": "  [aplicado] {arquivo}",
+        "pendente": "  [pendente] {arquivo}"
+    },
+    "chave": {
+        "ja_existe": "O .env já tem um APP_SECRET; nada foi alterado.",
+        "gravada": "APP_SECRET gerado e gravado no .env."
+    },
+    "pseudo": {
+        "gerado": "Pseudo-língua \"{codigo}\" gerada com {n} textos. Abra a Urdi com ?idioma={codigo}."
+    },
+    "chaves": {
+        "faltando": "  falta no pt-BR: {chave} (usada em {arquivos})",
+        "orfas": "  {idioma} tem chaves que não existem no pt-BR: {chaves}",
+        "ok": "Tudo certo: as {n} chaves usadas existem no pt-BR."
+    },
+    "publica": {
+        "sem_url": "Informe o endereço (ex.: php bin/urdi verificar-publica http://urdi) ou preencha APP_URL no .env.",
+        "conferindo": "Conferindo {url} ...",
+        "ok": "  ok        {caminho} ({status})",
+        "problema_status": "  atenção   {caminho}: respondeu {status}, esperado {esperado}",
+        "problema_conteudo": "  atenção   {caminho}: o conteúdo do arquivo foi entregue ({status})",
+        "tudo_certo": "Tudo certo: só a pasta public/ está acessível.",
+        "resumo": "{n, plural, one {# caminho precisa} other {# caminhos precisam}} de atenção."
+    }
+}

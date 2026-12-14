@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Http;
+
+use Tests\CasoDeTeste;
+
+/**
+ * Critério 6: toda rota que altera dados recusa pedidos sem token CSRF válido (403, nada gravado).
+ * O teste percorre TODAS as rotas registradas: rota nova entra no teste sozinha.
+ */
+final class CsrfHttpTest extends CasoDeTeste
+{
+    private const METODOS_QUE_ALTERAM = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
+    /** @return list<array{0: string, 1: string}> */
+    private function rotasQueAlteram(): array
+    {
+        $app = $this->app();
+        $rotas = [];
+        foreach ($app->getRouteCollector()->getRoutes() as $rota) {
+            foreach ($rota->getMethods() as $metodo) {
+                if (in_array($metodo, self::METODOS_QUE_ALTERAM, true)) {
+                    // Troca os parâmetros {x} por um valor qualquer
+                    $caminho = (string) preg_replace('/\{[^}]+\}/', '1', $rota->getPattern());
+                    $rotas[] = [$metodo, $caminho];
+                }
+            }
+        }
+        return $rotas;
+    }
+
+    public function testTodaRotaQueAlteraDadosRecusaPedidoSemToken(): void
+    {
+        $rotas = $this->rotasQueAlteram();
+        $this->assertNotEmpty($rotas);
+        foreach ($rotas as [$metodo, $caminho]) {
+            $resposta = $this->app()->handle($this->pedido($metodo, $caminho, ['Accept' => 'application/json'], []));
+            $this->assertSame(403, $resposta->getStatusCode(), "{$metodo} {$caminho} sem token");
+            $this->assertSame('csrf_invalido', $this->json($resposta)['erro']['codigo']);
+        }
+    }
+
+    public function testTodaRotaQueAlteraDadosRecusaTokenInvalido(): void
+    {
+        $outro = (new \App\Suporte\Http\Csrf(self::SEGREDO))->token('nav:outro-navegador');
+        foreach ($this->rotasQueAlteram() as [$metodo, $caminho]) {
+            foreach (['abc', $outro] as $token) {
+                $resposta = $this->app()->handle($this->pedido($metodo, $caminho, ['Accept' => 'application/json', 'X-CSRF-Token' => $token], []));
+                $this->assertSame(403, $resposta->getStatusCode(), "{$metodo} {$caminho} token inválido");
+            }
+        }
+    }
+
+    public function testSemCookieDoNavegadorNaoHaComoValidar(): void
+    {
+        $resposta = $this->app()->handle($this->pedido('POST', '/dev/eco', ['X-CSRF-Token' => $this->tokenCsrfNavegador()], [], false));
+        $this->assertSame(403, $resposta->getStatusCode());
+    }
+
+    public function testTokenValidoPeloCabecalhoOuPeloFormularioPassa(): void
+    {
+        $porCabecalho = $this->app()->handle($this->pedido('POST', '/dev/eco', ['X-CSRF-Token' => $this->tokenCsrfNavegador()], []));
+        $this->assertSame(200, $porCabecalho->getStatusCode());
+        $this->assertTrue($this->json($porCabecalho)['ok']);
+
+        $porFormulario = $this->app()->handle($this->pedido('POST', '/dev/eco', [], ['_csrf' => $this->tokenCsrfNavegador()]));
+        $this->assertSame(200, $porFormulario->getStatusCode());
+    }
+
+    public function testRecusaNaoExecutaARota(): void
+    {
+        $app = $this->app();
+        $executou = false;
+        $app->post('/teste/grava', function ($req, $res) use (&$executou) {
+            $executou = true;
+            return $res;
+        });
+        $resposta = $app->handle($this->pedido('POST', '/teste/grava', [], []));
+        $this->assertSame(403, $resposta->getStatusCode());
+        $this->assertFalse($executou, 'Nada pode ser gravado sem token');
+    }
+
+    public function testApiPorTokenBearerNaoUsaCsrfNemRecebeCookie(): void
+    {
+        $app = $this->app();
+        $app->post('/api/v1/teste', function ($req, $res) {
+            $res->getBody()->write('{"ok":true}');
+            return $res;
+        });
+        $resposta = $app->handle($this->pedido('POST', '/api/v1/teste', ['Authorization' => 'Bearer qualquer'], [], false));
+        $this->assertSame(200, $resposta->getStatusCode());
+        $this->assertFalse($resposta->hasHeader('Set-Cookie'));
+    }
+
+    public function testBearerForaDaApiNaoDispensaOCsrf(): void
+    {
+        $resposta = $this->app()->handle($this->pedido('POST', '/dev/eco', ['Authorization' => 'Bearer qualquer'], []));
+        $this->assertSame(403, $resposta->getStatusCode());
+    }
+
+    public function testRotaDeDesenvolvimentoNaoExisteEmProducao(): void
+    {
+        $app = $this->app(['app' => ['ambiente' => 'production']]);
+        $padroes = array_map(static fn ($r) => $r->getPattern(), $app->getRouteCollector()->getRoutes());
+        $this->assertNotContains('/dev/eco', $padroes);
+    }
+}

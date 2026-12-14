@@ -1,0 +1,16 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Urdi · linha de comando. Uso: php bin/urdi <comando> [opções]  (php bin/urdi ajuda)
+ */
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+exit(App\Console\Console::executar($argv));

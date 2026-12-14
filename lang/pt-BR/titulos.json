@@ -1,0 +1,6 @@
+{
+    "separador_alternativo": " · ",
+    "separador_descricao": " — ",
+    "dica_titulo": "{titulo} — {descricao}",
+    "rotulo": "{titulo} ({alternativo}): {descricao}"
+}
