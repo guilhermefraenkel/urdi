@@ -1,0 +1,32 @@
+{
+    "ola": "Olá, {nome}!",
+    "rodape": "Esta mensagem foi enviada automaticamente pela {marca}. Não é preciso responder.",
+    "codigo_acesso": {
+        "assunto": "Seu código para entrar na {marca}",
+        "pedido": "Alguém pediu um código para entrar na {marca} com o seu e-mail. Se foi você, use este código:",
+        "validade": "Ele vale por {minutos} minutos, uma vez só, e só no navegador em que foi pedido.",
+        "nao_fui": "Se não foi você, pode ignorar este e-mail: sem o código, ninguém entra na sua conta."
+    },
+    "novo_acesso": {
+        "assunto": "Novo acesso à sua conta na {marca}",
+        "aviso": "Sua conta na {marca} acabou de ser acessada em um aparelho novo: {aparelho}, em",
+        "se_foi": "Se foi você, está tudo certo e não precisa fazer nada.",
+        "se_nao_foi": "Se não reconhece este acesso, você pode desconectá-lo:",
+        "ver_acessos": "ver os seus acessos"
+    },
+    "recuperacao_senha": {
+        "assunto": "Criar uma senha nova na {marca}",
+        "pedido": "Recebemos um pedido para criar uma senha nova para a sua conta.",
+        "botao": "Criar a senha nova",
+        "validade": "O link vale por {minutos} minutos e funciona uma vez só.",
+        "nao_fui": "Se não foi você, pode ignorar este e-mail: a sua senha continua a mesma."
+    },
+    "convite": {
+        "assunto": "Você recebeu um convite para a {marca}",
+        "ola": "Olá!",
+        "convidou": "{quem} convidou você para usar a {marca}, um lugar calmo para organizar a vida.",
+        "botao": "Aceitar o convite",
+        "validade": "O convite vale até",
+        "sem_senha": "Não é preciso criar senha: para entrar, você recebe um código por e-mail."
+    }
+}

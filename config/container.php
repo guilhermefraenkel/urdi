@@ -2,10 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Controllers\Tela\AcessoController;
+use App\Controllers\Tela\AdminController;
+use App\Controllers\Tela\InicioController;
+use App\Middlewares\AutenticacaoMiddleware;
+use App\Middlewares\ExigePapelMiddleware;
 use App\Middlewares\HttpsMiddleware;
 use App\Middlewares\IdiomaMiddleware;
 use App\Middlewares\NavegadorMiddleware;
+use App\Services\Acesso\Convites;
+use App\Services\Acesso\Sessoes;
+use App\Services\Emails;
 use App\Suporte\Banco\Conexao;
+use App\Suporte\Correio\Correio;
+use App\Suporte\Correio\CorreioRecusado;
+use App\Suporte\Correio\CorreioRegistro;
+use App\Suporte\Correio\CorreioSmtp;
+use App\Suporte\Seguranca\Segredos;
 use App\Suporte\Contexto;
 use App\Suporte\Erros\ManipuladorErros;
 use App\Suporte\Http\Cookies;
@@ -86,5 +99,31 @@ return static function (array $config): array {
         ),
 
         PDO::class => static fn () => Conexao::criar($config['db']),
+
+        // ---- acesso (Fase 2) ----
+        Segredos::class => static fn () => new Segredos($config['app']['segredo']),
+
+        Correio::class => static function (ContainerInterface $c) use ($config, $producao): Correio {
+            if ($config['email']['driver'] === 'smtp') {
+                return new CorreioSmtp($config['email'], $c->get(Tradutor::class)->t('marca.nome'), $c->get(Log::class));
+            }
+            if ($producao) {
+                // Em produção o registro guardaria códigos de acesso em arquivo: recusa ao enviar.
+                return new CorreioRecusado();
+            }
+            return new CorreioRegistro($c->get(Log::class));
+        },
+        Emails::class => DI\autowire()->constructorParameter('urlBase', $config['app']['url']),
+        Convites::class => DI\autowire()
+            ->constructorParameter('idiomaPadrao', $config['app']['idioma_padrao'])
+            ->constructorParameter('fusoPadrao', $config['app']['fuso_padrao']),
+        Sessoes::class => DI\autowire()->constructorParameter('prazos', $config['sessao']),
+
+        AutenticacaoMiddleware::class => DI\autowire()->constructorParameter('nomeCookie', $config['cookies']['sessao']),
+        'papel.administrador' => static fn (ContainerInterface $c) => ExigePapelMiddleware::administrador($c->get(Contexto::class)),
+
+        AcessoController::class => DI\autowire()->constructorParameter('nomeCookie', $config['cookies']['sessao']),
+        InicioController::class => DI\autowire()->constructorParameter('nomeCookie', $config['cookies']['sessao']),
+        AdminController::class => DI\autowire()->constructorParameter('urlBase', $config['app']['url']),
     ];
 };

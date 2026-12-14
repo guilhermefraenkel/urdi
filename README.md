@@ -45,6 +45,29 @@ php bin/urdi migrar --criar-banco
 | `idioma:pseudo` | gera a pseudo-língua `qps` (abra a Urdi com `?idioma=qps`, fora de produção) |
 | `idioma:verificar` | aponta chaves usadas no código que faltam no pt-BR |
 | `verificar-publica [url]` | confere que só `public/` é servida |
+| `conta:admin --email= --nome= [--promover]` | cria o primeiro administrador (sem senha) ou promove uma conta |
+| `convite:criar [--email=] [--dias=7]` | gera um convite e mostra o link (uma vez só) |
+| `token:criar --email= --nome= [--permissao=so_ver\|ver_e_mudar] [--dias=]` | cria um token da API (aparece uma vez só) |
+| `token:listar --email=` / `token:revogar --email= --id=` | lista e revoga tokens |
+
+## Acesso (Fase 2)
+
+- **Só com convite**: o cadastro aberto está desligado (`CADASTRO_ABERTO=false`).
+- **Primeiro administrador**: `php bin/urdi conta:admin --email=... --nome="..."`. A conta nasce sem senha; para entrar, abra `/entrar` e peça um código.
+- **Código por e-mail** (o jeito principal):
+  - 6 dígitos, válido por 10 minutos e uma vez só;
+  - vale só no navegador que pediu, pelo cookie `urdi_nav` (nunca pelo IP);
+  - um pedido novo anula o anterior, e 5 erros também.
+- **Senha opcional**: guardada só como hash (Argon2id), com recuperação por link de 30 minutos e uso único.
+- **Sessões**:
+  - "lembrar" vale 7 dias, renovados a cada uso, com teto de 30;
+  - sem "lembrar", termina ao fechar o navegador (e o servidor encerra a sessão após 12 horas sem uso).
+  - Os prazos estão no `.env`.
+- **Limites de tentativas**, contados por e-mail e por endereço de origem (guardado só como hash):
+  - pedidos de código: 5 por hora;
+  - senha: 5 erros a cada 15 minutos;
+  - recuperação: 3 por hora.
+- **E-mails**: `MAIL_DRIVER=log` grava em `storage/logs/emails-AAAA-MM.log`, para testar sem servidor de e-mail. Em produção, use `MAIL_DRIVER=smtp`: com `log`, a Urdi recusa o envio.
 
 ## Testes
 
@@ -52,7 +75,7 @@ php bin/urdi migrar --criar-banco
 php vendor/bin/phpunit
 ```
 
-Os testes de integração usam o banco `DB_TESTE_DATABASE` (`urdi_teste`), que é **apagado e recriado** a cada execução. Sem MySQL no ar, esses testes ficam de lado.
+Os testes de integração usam o banco `DB_TESTE_DATABASE` (`urdi_teste`, e `urdi_teste_migrador` para o teste do migrador), que é **apagado e recriado** a cada execução. Sem MySQL no ar, esses testes ficam de lado.
 
 ## Decisões técnicas
 

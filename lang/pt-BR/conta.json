@@ -1,0 +1,57 @@
+{
+    "titulo_pagina": "Início",
+    "boas_vindas": "Olá, {nome}!",
+    "a_caminho": "As telas da esteira estão a caminho. Por enquanto, aqui você ajusta o jeito de ver os nomes, a língua, o fuso e os seus acessos.",
+    "fuso": "Fuso horário",
+    "gravar": "Gravar",
+    "agora": "Agora, no seu fuso:",
+    "aviso": {
+        "preferencias": "Preferências gravadas.",
+        "senha_definida": "Senha gravada.",
+        "sessao_renomeada": "Nome do acesso atualizado.",
+        "sessao_encerrada": "Acesso desconectado.",
+        "outras_encerradas": "Os outros acessos foram desconectados."
+    },
+    "acessos": {
+        "titulo": "Seus acessos",
+        "explicacao": "Os aparelhos e navegadores conectados à sua conta. Se não reconhecer algum, desconecte. A Urdi não guarda a sua localização.",
+        "este": "este aparelho",
+        "entrou": "Entrou com {jeito} em",
+        "ultimo_uso": "último uso em",
+        "lembrado": "lembrado",
+        "novo_nome": "Novo nome para este acesso",
+        "renomear": "Renomear",
+        "desconectar": "Desconectar",
+        "sair_deste": "Sair deste aparelho",
+        "desconectar_outras": "Desconectar todos os outros"
+    },
+    "senha": {
+        "criar_titulo": "Criar uma senha (opcional)",
+        "criar_explicacao": "Sua conta funciona sem senha: você entra com um código por e-mail. Se preferir também uma senha, crie aqui.",
+        "trocar_titulo": "Trocar a senha",
+        "trocar_explicacao": "Você também pode continuar entrando com um código por e-mail, quando quiser.",
+        "desconectar_outras": "Desconectar os outros aparelhos",
+        "criar": "Criar a senha",
+        "trocar": "Trocar a senha"
+    },
+    "convites": {
+        "titulo": "Convites",
+        "explicacao": "Só entra quem tem convite. Cada convite cria uma conta, uma vez só.",
+        "email": "E-mail de quem você quer convidar (opcional)",
+        "email_ajuda": "Com e-mail, mandamos o convite e ele só vale para esse endereço. Sem e-mail, você recebe um link para enviar como quiser.",
+        "dias": "Vale por (dias)",
+        "gerar": "Gerar convite",
+        "criado_email": "Convite enviado para {email}.",
+        "criado_link": "Convite criado. Envie o link para a pessoa.",
+        "link": "Link do convite",
+        "copiar": "Copiar",
+        "copiado": "Copiado",
+        "uma_vez": "Guarde agora: por segurança, o link não aparece de novo.",
+        "valido_ate": "Vale até",
+        "col_para": "Para",
+        "col_criado": "Criado em",
+        "col_validade": "Vale até",
+        "col_situacao": "Situação",
+        "por_link": "por link"
+    }
+}

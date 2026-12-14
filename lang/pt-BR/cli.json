@@ -8,7 +8,12 @@
         "chave_gerar": "chave:gerar [--gravar]                 gera o APP_SECRET (e grava no .env, se estiver vazio)",
         "idioma_pseudo": "idioma:pseudo                          gera a pseudo-língua de teste (qps) a partir do pt-BR",
         "idioma_verificar": "idioma:verificar                       aponta chaves usadas no código que faltam no pt-BR",
-        "verificar_publica": "verificar-publica [url]                confere que só a pasta public/ é servida"
+        "verificar_publica": "verificar-publica [url]                confere que só a pasta public/ é servida",
+        "conta_admin": "conta:admin --email= --nome= [--promover]  cria o administrador (sem senha) ou promove uma conta",
+        "convite_criar": "convite:criar [--email=] [--dias=7]      gera um convite e mostra o link (uma vez só)",
+        "token_criar": "token:criar --email= --nome= [--permissao=so_ver|ver_e_mudar] [--dias=]  cria um token da API",
+        "token_listar": "token:listar --email=                   lista os tokens da conta",
+        "token_revogar": "token:revogar --email= --id=            revoga um token"
     },
     "migrar": {
         "aplicado": "  aplicado: {arquivo}",
@@ -40,5 +45,21 @@
         "problema_conteudo": "  atenção   {caminho}: o conteúdo do arquivo foi entregue ({status})",
         "tudo_certo": "Tudo certo: só a pasta public/ está acessível.",
         "resumo": "{n, plural, one {# caminho precisa} other {# caminhos precisam}} de atenção."
+    },
+    "conta": {
+        "uso": "Use: php bin/urdi conta:admin --email=pessoa@exemplo.com --nome=\"Nome\"",
+        "ja_existe": "Já existe uma conta com {email}. Para torná-la administradora, acrescente --promover.",
+        "promovida": "A conta {email} agora é de administrador.",
+        "criada": "Conta de administrador criada para {email}, sem senha. Para entrar, abra {url} e peça um código por e-mail.",
+        "nao_existe": "Não há conta com o e-mail {email}."
+    },
+    "convite": {
+        "criado": "Convite criado, válido por {dias, plural, one {# dia} other {# dias}}. O link aparece só agora:"
+    },
+    "token": {
+        "criado": "Token {id} criado. Guarde agora: ele não aparece de novo.",
+        "nenhum": "Esta conta não tem tokens.",
+        "linha": "  {id}  {nome}  ({permissao}, {situacao}, último uso: {uso})",
+        "revogado": "Token revogado: deixa de valer na hora."
     }
 }

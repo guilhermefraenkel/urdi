@@ -21,7 +21,7 @@ final class VerificadorPastaPublica
     ];
 
     /** Caminhos que devem ser servidos (prova de que public/ funciona). */
-    public const PERMITIDOS = ['/', '/assets/css/urdi.css'];
+    public const PERMITIDOS = ['/entrar', '/assets/css/urdi.css'];
 
     /** Trechos que denunciariam um arquivo sensível entregue por engano. */
     private const SINAIS = ['APP_SECRET', 'DB_PASSWORD', '"require"', '<?php', 'vendor/autoload', '[core]', 'Require all denied'];

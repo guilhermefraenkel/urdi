@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace App\Console;
 
 use App\Aplicacao;
+use App\Models\Contas;
+use App\Services\Acesso\Convites;
+use App\Services\Acesso\TokensApi;
+use App\Suporte\Erros\ErroDominio;
+use Psr\Container\ContainerInterface;
 use App\Suporte\Banco\Conexao;
 use App\Suporte\Banco\Migrador;
 use App\Suporte\Http\VerificadorPastaPublica;
@@ -22,6 +27,7 @@ final class Console
     /** @var array<string, mixed> */
     private array $config;
     private Tradutor $t;
+    private ContainerInterface $container;
 
     /** @param list<string> $argv */
     public static function executar(array $argv): int
@@ -34,7 +40,8 @@ final class Console
     {
         $this->config = Aplicacao::configuracao();
         // A linha de comando não precisa do APP_SECRET para os comandos que não o usam.
-        $this->t = Aplicacao::container($this->config)->get(Tradutor::class);
+        $this->container = Aplicacao::container($this->config);
+        $this->t = $this->container->get(Tradutor::class);
     }
 
     /** @param list<string> $args */
@@ -51,9 +58,17 @@ final class Console
                 'idioma:pseudo' => $this->pseudo(),
                 'idioma:verificar' => $this->verificarChaves(),
                 'verificar-publica' => $this->verificarPublica($opcoes),
+                'conta:admin' => $this->contaAdmin($opcoes),
+                'convite:criar' => $this->conviteCriar($opcoes),
+                'token:criar' => $this->tokenCriar($opcoes),
+                'token:listar' => $this->tokenListar($opcoes),
+                'token:revogar' => $this->tokenRevogar($opcoes),
                 'ajuda', '--help', '-h' => $this->ajuda(),
                 default => $this->desconhecido($comando),
             };
+        } catch (ErroDominio $erro) {
+            $this->erro($this->t->t('erro.' . $erro->codigo, $erro->parametros));
+            return 1;
         } catch (Throwable $erro) {
             $this->erro($this->t->t('cli.falha', ['mensagem' => $erro->getMessage()]));
             return 1;
@@ -63,7 +78,7 @@ final class Console
     private function ajuda(): int
     {
         $this->linha($this->t->t('cli.ajuda.titulo', ['marca' => $this->t->t('marca.nome')]));
-        foreach (['migrar', 'migrar_situacao', 'chave_gerar', 'idioma_pseudo', 'idioma_verificar', 'verificar_publica'] as $c) {
+        foreach (['migrar', 'migrar_situacao', 'chave_gerar', 'idioma_pseudo', 'idioma_verificar', 'verificar_publica', 'conta_admin', 'convite_criar', 'token_criar', 'token_listar', 'token_revogar'] as $c) {
             $this->linha('  ' . $this->t->t("cli.ajuda.{$c}"));
         }
         return 0;
@@ -175,6 +190,102 @@ final class Console
         }
         $this->linha($falhas === 0 ? $this->t->t('cli.publica.tudo_certo') : $this->t->t('cli.publica.resumo', ['n' => $falhas]));
         return $falhas === 0 ? 0 : 1;
+    }
+
+    /**
+     * Primeiro administrador (ou promover uma conta). A conta nasce sem senha:
+     * a pessoa entra com o código por e-mail.
+     * @param list<string> $opcoes
+     */
+    private function contaAdmin(array $opcoes): int
+    {
+        $email = Contas::normalizarEmail((string) $this->opcao($opcoes, 'email'));
+        $nome = trim((string) $this->opcao($opcoes, 'nome'));
+        if (!Contas::emailValido($email)) {
+            $this->erro($this->t->t('cli.conta.uso'));
+            return 1;
+        }
+        $contas = $this->container->get(Contas::class);
+        $conta = $contas->porEmail($email);
+        if ($conta !== null) {
+            if (!in_array('--promover', $opcoes, true)) {
+                $this->erro($this->t->t('cli.conta.ja_existe', ['email' => $email]));
+                return 1;
+            }
+            $contas->definirPapel((int) $conta['id'], 'administrador');
+            $this->linha($this->t->t('cli.conta.promovida', ['email' => $email]));
+            return 0;
+        }
+        if ($nome === '') {
+            $this->erro($this->t->t('cli.conta.uso'));
+            return 1;
+        }
+        $contas->transacao(fn () => $contas->criar($nome, $email, 'administrador', $this->config['app']['idioma_padrao'], $this->config['app']['fuso_padrao']));
+        $this->linha($this->t->t('cli.conta.criada', ['email' => $email, 'url' => $this->config['app']['url'] . '/entrar']));
+        return 0;
+    }
+
+    /** @param list<string> $opcoes */
+    private function conviteCriar(array $opcoes): int
+    {
+        $dias = (int) ($this->opcao($opcoes, 'dias') ?? Convites::DIAS_PADRAO);
+        $convite = $this->container->get(Convites::class)->gerar(null, $this->opcao($opcoes, 'email'), $dias);
+        $this->linha($this->t->t('cli.convite.criado', ['dias' => $dias]));
+        $this->linha($this->config['app']['url'] . '/convite/' . $convite['token']);
+        return 0;
+    }
+
+    /** @param list<string> $opcoes */
+    private function tokenCriar(array $opcoes): int
+    {
+        $conta = $this->contaDaOpcao($opcoes);
+        $dias = $this->opcao($opcoes, 'dias');
+        $token = $this->container->get(TokensApi::class)->criar(
+            (int) $conta['id'],
+            (string) $this->opcao($opcoes, 'nome'),
+            $this->opcao($opcoes, 'permissao') ?? 'so_ver',
+            $dias === null ? null : max(1, (int) $dias),
+        );
+        $this->linha($this->t->t('cli.token.criado', ['id' => $token['id']]));
+        $this->linha($token['token']);
+        return 0;
+    }
+
+    /** @param list<string> $opcoes */
+    private function tokenListar(array $opcoes): int
+    {
+        $conta = $this->contaDaOpcao($opcoes);
+        $tokens = $this->container->get(TokensApi::class)->listar((int) $conta['id']);
+        if ($tokens === []) {
+            $this->linha($this->t->t('cli.token.nenhum'));
+        }
+        foreach ($tokens as $token) {
+            $this->linha($this->t->t('cli.token.linha', [
+                'id' => $token['id'],
+                'nome' => $token['nome'],
+                'permissao' => $token['permissao'],
+                'situacao' => $token['revogado_em'] !== null ? 'revogado' : 'ativo',
+                'uso' => $token['ultimo_uso_em'] ?? '-',
+            ]));
+        }
+        return 0;
+    }
+
+    /** @param list<string> $opcoes */
+    private function tokenRevogar(array $opcoes): int
+    {
+        $conta = $this->contaDaOpcao($opcoes);
+        $this->container->get(TokensApi::class)->revogar((int) $conta['id'], (int) $this->opcao($opcoes, 'id'));
+        $this->linha($this->t->t('cli.token.revogado'));
+        return 0;
+    }
+
+    /** @param list<string> $opcoes @return array<string, mixed> */
+    private function contaDaOpcao(array $opcoes): array
+    {
+        $email = (string) $this->opcao($opcoes, 'email');
+        return $this->container->get(Contas::class)->porEmail($email)
+            ?? throw new \RuntimeException($this->t->t('cli.conta.nao_existe', ['email' => $email]));
     }
 
     /** @param list<string> $opcoes */

@@ -4,87 +4,46 @@ declare(strict_types=1);
 
 namespace Tests\Http;
 
-use App\Aplicacao;
-use App\Suporte\Idioma\PseudoIdioma;
-use DOMDocument;
-use DOMElement;
-use DOMNode;
-use DOMXPath;
 use Tests\CasoDeTeste;
+use Tests\VerificaPseudoIdioma;
 
-/**
- * Critério 2: "uma língua de teste troca todos os textos". A página é montada na
- * pseudo-língua e todo texto visível precisa vir dela (⟦...⟧). Ficam de fora só os
- * valores formatados (<time>, <data>) e o que é marcado translate="no" (códigos).
- */
+/** Critério 2, telas de visitante. As telas com conta aberta estão em Integracao/Acesso/TelasNaLinguaDeTesteTest. */
 final class PseudoIdiomaTest extends CasoDeTeste
 {
-    private string $dir;
-
-    protected function setUp(): void
-    {
-        $this->dir = sys_get_temp_dir() . '/urdi-qps-' . bin2hex(random_bytes(4));
-        mkdir($this->dir . '/pt-BR', 0777, true);
-        foreach (glob(Aplicacao::raiz() . '/lang/pt-BR/*.json') as $arquivo) {
-            copy($arquivo, $this->dir . '/pt-BR/' . basename($arquivo));
-        }
-        PseudoIdioma::gerar($this->dir);
-    }
+    use VerificaPseudoIdioma;
 
     protected function tearDown(): void
     {
-        foreach (glob($this->dir . '/*/*') as $f) {
-            unlink($f);
-        }
-        foreach (glob($this->dir . '/*') as $d) {
-            rmdir($d);
-        }
-        rmdir($this->dir);
+        $this->apagarPseudoIdioma();
     }
 
-    public function testTodosOsTextosDaPaginaTrocamNaLinguaDeTeste(): void
+    public function testTodosOsTextosDasTelasDeVisitanteTrocamNaLinguaDeTeste(): void
     {
-        $app = $this->app(['caminhos' => ['idiomas' => $this->dir]]);
-        $resposta = $app->handle($this->pedido('GET', '/?idioma=qps'));
-        $this->assertSame('qps', $resposta->getHeaderLine('Content-Language'));
-
-        $doc = new DOMDocument();
-        libxml_use_internal_errors(true);
-        $doc->loadHTML('<?xml encoding="utf-8"?>' . $resposta->getBody());
-        libxml_clear_errors();
-
-        $fixos = [];
-        foreach ((new DOMXPath($doc))->query('//body//text()') as $texto) {
-            $conteudo = trim($texto->textContent);
-            if ($conteudo === '' || !preg_match('/\p{L}/u', $conteudo) || $this->ignorado($texto)) {
-                continue;
-            }
-            if (!str_contains($conteudo, '⟦')) {
-                $fixos[] = $conteudo;
-            }
+        $app = $this->app(['caminhos' => ['idiomas' => $this->pastaComPseudoIdioma()]]);
+        foreach (['/entrar?idioma=qps', '/senha/esqueci?idioma=qps', '/dev/esqueleto?idioma=qps', '/nao-existe?idioma=qps'] as $caminho) {
+            $resposta = $app->handle($this->pedido('GET', $caminho, ['Accept' => 'text/html']));
+            $this->assertSame('qps', $resposta->getHeaderLine('Content-Language'), $caminho);
+            $this->assertSame([], $this->textosFixos((string) $resposta->getBody()), "Textos fixos em {$caminho}");
         }
-        $this->assertSame([], $fixos, 'Textos que não vieram dos arquivos de tradução');
+    }
 
-        $titulo = $doc->getElementsByTagName('title')->item(0)?->textContent ?? '';
-        $this->assertStringContainsString('⟦', $titulo);
+    public function testEtapasDaEntradaTambemTrocam(): void
+    {
+        $app = $this->app(['caminhos' => ['idiomas' => $this->pastaComPseudoIdioma()]]);
+        foreach (['opcoes', 'senha'] as $etapa) {
+            $pedido = $this->pedido('POST', '/entrar?idioma=qps', ['Accept' => 'text/html', 'X-CSRF-Token' => $this->tokenCsrfNavegador()], ['email' => 'ana@exemplo.test', 'etapa' => $etapa]);
+            $this->assertSame([], $this->textosFixos((string) $app->handle($pedido)->getBody()), "Textos fixos na etapa {$etapa}");
+        }
+        $semEmail = $this->pedido('POST', '/entrar?idioma=qps', ['Accept' => 'text/html', 'X-CSRF-Token' => $this->tokenCsrfNavegador()], ['email' => 'sem-arroba']);
+        $this->assertSame([], $this->textosFixos((string) $app->handle($semEmail)->getBody()), 'Textos fixos na mensagem de erro');
     }
 
     public function testDatasENumerosSeguemOFormatoDaLingua(): void
     {
-        $app = $this->app(['caminhos' => ['idiomas' => $this->dir]]);
-        $html = (string) $app->handle($this->pedido('GET', '/?idioma=qps'))->getBody();
+        $app = $this->app(['caminhos' => ['idiomas' => $this->pastaComPseudoIdioma()]]);
+        $html = (string) $app->handle($this->pedido('GET', '/dev/esqueleto?idioma=qps'))->getBody();
         $this->assertStringContainsString('1,234,567.89', $html);
-        $ptBr = (string) $this->app()->handle($this->pedido('GET', '/'))->getBody();
+        $ptBr = (string) $this->app()->handle($this->pedido('GET', '/dev/esqueleto'))->getBody();
         $this->assertStringContainsString('1.234.567,89', $ptBr);
-    }
-
-    private function ignorado(DOMNode $no): bool
-    {
-        for ($pai = $no->parentNode; $pai instanceof DOMElement; $pai = $pai->parentNode) {
-            if (in_array($pai->tagName, ['script', 'style', 'time', 'data'], true) || $pai->getAttribute('translate') === 'no') {
-                return true;
-            }
-        }
-        return false;
     }
 }

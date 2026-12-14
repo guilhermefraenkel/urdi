@@ -45,7 +45,7 @@ abstract class CasoDeTeste extends TestCase
     /** @param array<string, string> $cabecalhos */
     protected function pedido(string $metodo, string $caminho, array $cabecalhos = [], ?array $corpo = null, bool $comNavegador = true): ServerRequestInterface
     {
-        $pedido = (new ServerRequestFactory())->createServerRequest($metodo, 'http://urdi.teste' . $caminho);
+        $pedido = (new ServerRequestFactory())->createServerRequest($metodo, 'http://urdi.teste' . $caminho, ['REMOTE_ADDR' => '203.0.113.7']);
         parse_str((string) parse_url($caminho, PHP_URL_QUERY), $query);
         $pedido = $pedido->withQueryParams($query);
         foreach ($cabecalhos as $nome => $valor) {

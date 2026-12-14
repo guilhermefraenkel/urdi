@@ -1,0 +1,64 @@
+{
+    "entrar": {
+        "titulo_pagina": "Entrar",
+        "titulo": "Entrar na {marca}",
+        "continuar": "Continuar",
+        "como": "Como você quer entrar com {email}?",
+        "receber_codigo": "Receber um código por e-mail",
+        "receber_codigo_ajuda": "É o jeito mais simples: sem senha para lembrar.",
+        "com_senha": "Entrar com senha",
+        "esqueci": "Esqueci a senha",
+        "outro_email": "Usar outro e-mail",
+        "lembrar": "Lembrar este aparelho",
+        "lembrar_ajuda": "Você continua conectada ou conectado por 7 dias, renovados a cada uso. Sem marcar, a sessão termina ao fechar o navegador.",
+        "codigo_explicacao": "Se houver uma conta com {email}, enviamos para lá um código de acesso. Ele vale por {minutos} minutos, só neste navegador.",
+        "entrar": "Entrar",
+        "outro_codigo": "Pedir outro código",
+        "outro_codigo_ajuda": "Um código novo substitui o anterior. Confira também a caixa de spam.",
+        "senha_para": "Senha de {email}:",
+        "sem_senha_codigo": "Prefiro receber um código"
+    },
+    "campo": {
+        "email": "E-mail",
+        "codigo": "Código de {digitos} dígitos",
+        "senha": "Senha",
+        "senha_atual": "Senha atual",
+        "nova_senha": "Nova senha",
+        "confirmacao": "Repita a nova senha",
+        "nome": "Como podemos chamar você?"
+    },
+    "senha_ajuda": "Pelo menos {minimo} caracteres. Uma frase que você lembre com facilidade funciona bem.",
+    "voltar_entrar": "Voltar para a entrada",
+    "aviso": {
+        "codigo_enviado": "Pronto. Se o e-mail tiver conta, o código já está a caminho.",
+        "conta_criada": "Sua conta foi criada. Enviamos um código para o seu e-mail: digite-o abaixo para entrar.",
+        "saiu": "Você saiu. Até a próxima!",
+        "senha_redefinida": "Senha nova gravada. Agora é só entrar.",
+        "sessao_encerrada": "Este aparelho foi desconectado.",
+        "recuperacao_enviada": "Se houver uma conta com senha para este e-mail, enviamos um link para criar uma senha nova. Ele vale por 30 minutos."
+    },
+    "esqueci": {
+        "titulo": "Esqueci a senha",
+        "explicacao": "Digite o seu e-mail. Se a conta tiver senha, mandamos um link para você criar uma nova. Se você entra com código, não precisa de senha: é só pedir um código na entrada.",
+        "enviar": "Enviar o link"
+    },
+    "nova_senha": {
+        "titulo": "Criar uma senha nova",
+        "desconectar": "Desconectar os aparelhos conectados (recomendado)",
+        "gravar": "Gravar a senha nova",
+        "pedir_outro": "Pedir um link novo"
+    },
+    "convite": {
+        "titulo_pagina": "Convite",
+        "titulo": "Que bom ter você na {marca}",
+        "explicacao": "Falta pouco: diga como podemos chamar você e confirme o seu e-mail.",
+        "email_fixo": "Este convite foi feito para este e-mail.",
+        "sem_senha": "Não precisa de senha: para entrar, enviamos um código para o seu e-mail. Se quiser, você cria uma senha depois.",
+        "criar": "Criar a minha conta",
+        "ja_tenho_conta": "Já tenho conta: ir para a entrada"
+    },
+    "aparelho": {
+        "nome": "{navegador} no {sistema}",
+        "navegador_desconhecido": "Navegador"
+    }
+}

@@ -3,5 +3,15 @@
         "both": "Os dois",
         "titles": "Só títulos nórdicos",
         "alternatives": "Só alternativos"
+    },
+    "jeito_entrada": {
+        "codigo_email": "código por e-mail",
+        "senha": "senha",
+        "google": "Google"
+    },
+    "situacao_convite": {
+        "aberto": "aguardando",
+        "usado": "aceito",
+        "vencido": "passou do prazo"
     }
 }

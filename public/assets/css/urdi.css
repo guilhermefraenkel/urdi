@@ -95,3 +95,34 @@
 [data-reduzir-animacoes="1"] *, [data-reduzir-animacoes="1"] *::before, [data-reduzir-animacoes="1"] *::after {
     animation: none !important; transition: none !important;
 }
+
+/* ---- Fase 2: telas de acesso e página inicial provisória ---- */
+.urdi-estreito { max-width: 32rem; margin: 0 auto; }
+.urdi-alerta {
+    border: 1px solid var(--urdi-ocre);
+    border-left-width: .35rem;
+    background: color-mix(in srgb, var(--urdi-ocre) 10%, var(--urdi-cartao));
+    color: var(--urdi-texto);
+}
+.urdi-aviso {
+    border-left-width: .35rem;
+    background: color-mix(in srgb, var(--urdi-musgo) 14%, var(--urdi-cartao));
+    border-color: var(--urdi-musgo);
+    color: var(--urdi-texto);
+}
+.urdi-codigo { font-size: 1.5rem; letter-spacing: .4em; max-width: 12rem; font-variant-numeric: tabular-nums; }
+.urdi-sessoes { margin: 0; }
+.urdi-sessao { padding: .75rem 0; border-bottom: 1px solid var(--bs-border-color); }
+.urdi-sessao:last-child { border-bottom: 0; }
+.urdi-sessao input[name="nome"] { max-width: 14rem; }
+section[tabindex="-1"]:focus { outline: none; }
+/* Botões secundários legíveis nos dois temas (contraste AA). */
+.btn-outline-secondary {
+    --bs-btn-color: var(--urdi-texto);
+    --bs-btn-border-color: color-mix(in srgb, var(--urdi-texto) 45%, transparent);
+    --bs-btn-hover-color: var(--urdi-cartao);
+    --bs-btn-hover-bg: var(--urdi-texto);
+    --bs-btn-hover-border-color: var(--urdi-texto);
+    --bs-btn-active-color: var(--urdi-cartao);
+    --bs-btn-active-bg: var(--urdi-texto);
+}

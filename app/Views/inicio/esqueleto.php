@@ -23,7 +23,7 @@ $modoAtual = $v->contexto()->modoNomes;
         <?php endforeach; ?>
     </ul>
 
-    <form method="get" action="/" class="row g-2 align-items-end">
+    <form method="get" action="/dev/esqueleto" class="row g-2 align-items-end">
         <div class="col-sm-auto">
             <label for="modo" class="form-label"><?= $v->t('inicio.nornas.modo') ?></label>
             <select id="modo" name="modo" class="form-select">

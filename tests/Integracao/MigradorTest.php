@@ -24,7 +24,7 @@ final class MigradorTest extends TestCase
     protected function setUp(): void
     {
         $config = Aplicacao::configuracao();
-        $banco = $config['db']['banco_teste'];
+        $banco = $config['db']['banco_teste'] . '_migrador'; // banco só deste teste: os outros usam o urdi_teste
         try {
             $raiz = Conexao::criar($config['db'], '');
             $raiz->exec("DROP DATABASE IF EXISTS `{$banco}`");

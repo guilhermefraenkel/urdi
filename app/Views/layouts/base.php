@@ -24,7 +24,16 @@
 
 <header class="urdi-topo border-bottom">
     <div class="container d-flex align-items-center justify-content-between py-2">
-        <span class="urdi-marca"><?= $v->t('marca.nome') ?></span>
+        <a class="urdi-marca text-decoration-none" href="/"><?= $v->t('marca.nome') ?></a>
+        <?php if ($v->contexto()->conta !== null): ?>
+            <div class="d-flex align-items-center gap-3">
+                <span class="small text-body-secondary" translate="no"><?= $v->e((string) $v->contexto()->conta['nome']) ?></span>
+                <form method="post" action="/sair" class="m-0">
+                    <?= $v->csrfCampo() ?>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary"><?= $v->t('geral.sair') ?></button>
+                </form>
+            </div>
+        <?php endif; ?>
     </div>
 </header>
 

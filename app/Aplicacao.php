@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Middlewares\AutenticacaoMiddleware;
 use App\Middlewares\CabecalhosSegurancaMiddleware;
 use App\Middlewares\CsrfMiddleware;
 use App\Middlewares\HttpsMiddleware;
@@ -75,10 +76,11 @@ final class Aplicacao
         $app = AppFactory::createFromContainer($container);
 
         // Ordem: o último adicionado roda primeiro.
-        $app->add(CsrfMiddleware::class);              // 7. confere o token (com o corpo já lido)
-        $app->addBodyParsingMiddleware();              // 6. lê JSON e formulários
-        $app->addRoutingMiddleware();                  // 5. acha a rota
-        $app->add(IdiomaMiddleware::class);            // 4. língua da requisição
+        $app->add(CsrfMiddleware::class);              // 8. confere o token (com o corpo já lido)
+        $app->addBodyParsingMiddleware();              // 7. lê JSON e formulários
+        $app->addRoutingMiddleware();                  // 6. acha a rota
+        $app->add(IdiomaMiddleware::class);            // 5. língua da requisição (a da conta, se houver)
+        $app->add(AutenticacaoMiddleware::class);      // 4. quem é: sessão (telas) ou token Bearer (API)
         $app->add(NavegadorMiddleware::class);         // 3. identificador do navegador e vínculo do CSRF
         $erros = $app->addErrorMiddleware((bool) $config['app']['debug'], false, false);
         $erros->setDefaultErrorHandler($container->get(ManipuladorErros::class)); // 2. erros com código neutro

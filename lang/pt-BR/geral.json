@@ -4,5 +4,6 @@
     "cookies": {
         "titulo": "Cookies e privacidade",
         "texto": "A Urdi usa só cookies essenciais: um para manter você conectada ou conectado, um para proteger os formulários e um que identifica este navegador quando você pede um código de acesso. Nenhum cookie de propaganda ou de terceiros."
-    }
+    },
+    "sair": "Sair"
 }

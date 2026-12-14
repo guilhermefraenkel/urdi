@@ -22,13 +22,26 @@ final class CsrfHttpTest extends CasoDeTeste
         foreach ($app->getRouteCollector()->getRoutes() as $rota) {
             foreach ($rota->getMethods() as $metodo) {
                 if (in_array($metodo, self::METODOS_QUE_ALTERAM, true)) {
-                    // Troca os parâmetros {x} por um valor qualquer
-                    $caminho = (string) preg_replace('/\{[^}]+\}/', '1', $rota->getPattern());
+                    $caminho = self::preencher($rota->getPattern());
                     $rotas[] = [$metodo, $caminho];
                 }
             }
         }
         return $rotas;
+    }
+
+    /** Troca cada {parametro:regra} por um valor que a regra aceita (a rota precisa existir). */
+    private static function preencher(string $padrao): string
+    {
+        return (string) preg_replace_callback('/\{(\w+)(?::((?:[^{}]|\{[^{}]*\})+))?\}/', static function (array $m): string {
+            $regra = $m[2] ?? '[^/]+';
+            foreach (['1', str_repeat('a', 32), 'pt-BR'] as $valor) {
+                if (preg_match('#^(?:' . $regra . ')$#', $valor)) {
+                    return $valor;
+                }
+            }
+            throw new \RuntimeException("Sem valor de teste para {$m[0]}");
+        }, $padrao);
     }
 
     public function testTodaRotaQueAlteraDadosRecusaPedidoSemToken(): void
@@ -89,8 +102,10 @@ final class CsrfHttpTest extends CasoDeTeste
             $res->getBody()->write('{"ok":true}');
             return $res;
         });
-        $resposta = $app->handle($this->pedido('POST', '/api/v1/teste', ['Authorization' => 'Bearer qualquer'], [], false));
-        $this->assertSame(200, $resposta->getStatusCode());
+        // Sem CSRF: quem decide é o token (aqui, um token que não existe: 401, e não 403 de CSRF).
+        $resposta = $app->handle($this->pedido('POST', '/api/v1/teste', ['Authorization' => 'Bearer qualquer', 'Accept' => 'application/json'], [], false));
+        $this->assertSame(401, $resposta->getStatusCode());
+        $this->assertSame('nao_autenticado', $this->json($resposta)['erro']['codigo']);
         $this->assertFalse($resposta->hasHeader('Set-Cookie'));
     }
 

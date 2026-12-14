@@ -66,6 +66,7 @@ final class ManipuladorErros
             ? $this->json($codigo, $mensagem, $detalhes, $status, $erro)
             : $this->html($requisicao, $codigo, $mensagem, $status, $erro);
 
+        $resposta = $resposta->withHeader('Content-Language', $this->tradutor->idiomaAtual());
         if ($erro instanceof HttpMethodNotAllowedException) {
             $resposta = $resposta->withHeader('Allow', implode(', ', $erro->getAllowedMethods()));
         }

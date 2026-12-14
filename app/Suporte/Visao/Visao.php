@@ -56,6 +56,16 @@ final class Visao
         return $resposta->withHeader('Content-Type', 'text/html; charset=utf-8');
     }
 
+    /**
+     * Monta um modelo como texto, fora de uma resposta HTTP (ex.: os e-mails).
+     * @param array<string, mixed> $dados
+     */
+    public function montar(string $modelo, array $dados = [], string $layout = ''): string
+    {
+        $conteudo = $this->incluir($modelo, $dados);
+        return $layout === '' ? $conteudo : $this->incluir($layout, $dados + ['conteudo' => $conteudo]);
+    }
+
     /** @param array<string, mixed> $dados */
     private function incluir(string $modelo, array $dados): string
     {

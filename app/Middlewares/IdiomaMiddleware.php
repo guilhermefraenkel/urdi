@@ -13,7 +13,7 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * Define a língua da requisição: a da conta (Fase 2); antes do login, a do navegador
+ * Define a língua da requisição: a gravada na conta; antes do login, a do navegador
  * (Accept-Language), com pt-BR como reserva. Fora de produção, ?idioma= permite
  * escolher qualquer língua instalada, inclusive a pseudo-língua de teste.
  */
@@ -31,6 +31,8 @@ final class IdiomaMiddleware implements MiddlewareInterface
         $pedido = $requisicao->getQueryParams()['idioma'] ?? null;
         if (!$this->producao && is_string($pedido) && $this->tradutor->disponivel($pedido, true)) {
             $this->contexto->idioma = $pedido;
+        } elseif ($this->contexto->idiomaConta !== null && $this->tradutor->disponivel($this->contexto->idiomaConta, !$this->producao)) {
+            $this->contexto->idioma = $this->contexto->idiomaConta;
         } else {
             $this->contexto->idioma = NegociadorIdioma::escolher(
                 $requisicao->getHeaderLine('Accept-Language'),

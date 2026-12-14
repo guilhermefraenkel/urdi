@@ -8,36 +8,43 @@ use Tests\CasoDeTeste;
 
 final class PaginasEErrosTest extends CasoDeTeste
 {
-    public function testPaginaInicialComCabecalhosDeSeguranca(): void
+    public function testInicioSemContaLevaParaAEntrada(): void
     {
         $resposta = $this->app()->handle($this->pedido('GET', '/'));
+        $this->assertSame(303, $resposta->getStatusCode());
+        $this->assertSame('/entrar', $resposta->getHeaderLine('Location'));
+    }
+
+    public function testPaginaDeEntradaComCabecalhosDeSeguranca(): void
+    {
+        $resposta = $this->app()->handle($this->pedido('GET', '/entrar'));
         $this->assertSame(200, $resposta->getStatusCode());
         $this->assertStringContainsString("script-src 'self'", $resposta->getHeaderLine('Content-Security-Policy'));
         $this->assertSame('nosniff', $resposta->getHeaderLine('X-Content-Type-Options'));
         $this->assertSame('DENY', $resposta->getHeaderLine('X-Frame-Options'));
         $this->assertSame('pt-BR', $resposta->getHeaderLine('Content-Language'));
         $html = (string) $resposta->getBody();
-        $this->assertStringContainsString('Boas-vindas à Urdi', $html);
+        $this->assertStringContainsString('Entrar na Urdi', $html);
         $this->assertStringContainsString('name="csrf-token"', $html);
         $this->assertStringNotContainsString('<script>', $html, 'Nada de script embutido (CSP)');
     }
 
     public function testNavegadorNovoRecebeCookieEssencialSeguro(): void
     {
-        $resposta = $this->app()->handle($this->pedido('GET', '/', [], null, false));
+        $resposta = $this->app()->handle($this->pedido('GET', '/entrar', [], null, false));
         $cookie = $resposta->getHeaderLine('Set-Cookie');
         $this->assertMatchesRegularExpression('/^urdi_nav=[a-f0-9]{64};/', $cookie);
         $this->assertStringContainsString('HttpOnly', $cookie);
         $this->assertStringContainsString('SameSite=Lax', $cookie);
         $this->assertStringNotContainsString('Secure', $cookie, 'Em http de desenvolvimento, sem Secure');
 
-        $producao = $this->app(['app' => ['ambiente' => 'production']])->handle($this->pedido('GET', '/', [], null, false));
+        $producao = $this->app(['app' => ['ambiente' => 'production']])->handle($this->pedido('GET', '/entrar', [], null, false));
         $this->assertStringContainsString('Secure', $producao->getHeaderLine('Set-Cookie'));
     }
 
     public function testNavegadorConhecidoNaoRecebeCookieNovo(): void
     {
-        $resposta = $this->app()->handle($this->pedido('GET', '/'));
+        $resposta = $this->app()->handle($this->pedido('GET', '/entrar'));
         $this->assertFalse($resposta->hasHeader('Set-Cookie'));
     }
 
@@ -62,7 +69,7 @@ final class PaginasEErrosTest extends CasoDeTeste
 
     public function testMetodoNaoPermitidoInformaOsAceitos(): void
     {
-        $resposta = $this->app()->handle($this->pedido('DELETE', '/', ['Accept' => 'application/json', 'X-CSRF-Token' => $this->tokenCsrfNavegador()]));
+        $resposta = $this->app()->handle($this->pedido('DELETE', '/entrar', ['Accept' => 'application/json', 'X-CSRF-Token' => $this->tokenCsrfNavegador()]));
         $this->assertSame(405, $resposta->getStatusCode());
         $this->assertSame('metodo_nao_permitido', $this->json($resposta)['erro']['codigo']);
         $this->assertStringContainsString('GET', $resposta->getHeaderLine('Allow'));
@@ -83,7 +90,7 @@ final class PaginasEErrosTest extends CasoDeTeste
 
     public function testLinguaDoNavegadorComPtBrDeReserva(): void
     {
-        $resposta = $this->app()->handle($this->pedido('GET', '/', ['Accept-Language' => 'de-DE,de;q=0.9']));
+        $resposta = $this->app()->handle($this->pedido('GET', '/entrar', ['Accept-Language' => 'de-DE,de;q=0.9']));
         $this->assertSame('pt-BR', $resposta->getHeaderLine('Content-Language'));
     }
 
@@ -106,7 +113,7 @@ final class PaginasEErrosTest extends CasoDeTeste
         $this->assertSame(308, $resposta->getStatusCode());
         $this->assertSame('https://urdi.teste/?a=1', $resposta->getHeaderLine('Location'));
 
-        $seguro = $app->handle($this->pedido('GET', '/')->withHeader('X-Forwarded-Proto', 'https'));
+        $seguro = $app->handle($this->pedido('GET', '/entrar')->withHeader('X-Forwarded-Proto', 'https'));
         $this->assertStringContainsString('max-age=', $seguro->getHeaderLine('Strict-Transport-Security'));
     }
 }
