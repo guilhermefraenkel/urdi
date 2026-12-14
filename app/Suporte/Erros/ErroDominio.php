@@ -16,12 +16,14 @@ class ErroDominio extends RuntimeException
     /**
      * @param array<string, mixed> $parametros valores para a mensagem traduzida
      * @param array<string, mixed> $detalhes   dados estruturados devolvidos na API
+     * @param array<string, string> $cabecalhos cabeçalhos HTTP da resposta (ex.: Retry-After)
      */
     public function __construct(
         public readonly string $codigo,
         public readonly int $status = 422,
         public readonly array $parametros = [],
         public readonly array $detalhes = [],
+        public readonly array $cabecalhos = [],
     ) {
         parent::__construct($codigo);
     }

@@ -67,6 +67,11 @@ final class ManipuladorErros
             : $this->html($requisicao, $codigo, $mensagem, $status, $erro);
 
         $resposta = $resposta->withHeader('Content-Language', $this->tradutor->idiomaAtual());
+        if ($erro instanceof ErroDominio) {
+            foreach ($erro->cabecalhos as $nome => $valor) {
+                $resposta = $resposta->withHeader($nome, $valor);
+            }
+        }
         if ($erro instanceof HttpMethodNotAllowedException) {
             $resposta = $resposta->withHeader('Allow', implode(', ', $erro->getAllowedMethods()));
         }
@@ -90,7 +95,8 @@ final class ManipuladorErros
 
     public static function querJson(ServerRequestInterface $requisicao): bool
     {
-        if (str_starts_with($requisicao->getUri()->getPath(), '/api/')) {
+        $caminho = $requisicao->getUri()->getPath();
+        if (str_starts_with($caminho, '/api/') || str_starts_with($caminho, '/app/')) {
             return true;
         }
         $aceita = $requisicao->getHeaderLine('Accept');

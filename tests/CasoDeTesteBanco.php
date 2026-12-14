@@ -141,6 +141,56 @@ abstract class CasoDeTesteBanco extends CasoDeTeste
         return $this->app()->handle($pedido);
     }
 
+    /** Cria um token da API para a conta. */
+    protected function token(int $contaId, string $permissao = 'ver_e_mudar'): string
+    {
+        return $this->servico(\App\Services\Acesso\TokensApi::class)->criar($contaId, 'Testes', $permissao)['token'];
+    }
+
+    /**
+     * Pedido JSON à API de integração (/api/v1, por token).
+     * @param array<string, mixed>|null $corpo
+     * @param array<string, string> $cabecalhos
+     */
+    protected function apiJson(string $metodo, string $caminho, string $token, ?array $corpo = null, array $cabecalhos = []): ResponseInterface
+    {
+        $pedido = $this->pedido($metodo, '/api/v1' . $caminho, ['Accept' => 'application/json', 'Authorization' => 'Bearer ' . $token] + $cabecalhos, $metodo === 'GET' ? null : ($corpo ?? []), false);
+        return $this->app()->handle($pedido);
+    }
+
+    /**
+     * Pedido JSON à API das telas (/app/v1, pela sessão e com CSRF).
+     * @param array{token: string, id: int} $sessao
+     * @param array<string, mixed>|null $corpo
+     * @param array<string, string> $cabecalhos
+     */
+    protected function appJson(string $metodo, string $caminho, array $sessao, ?array $corpo = null, array $cabecalhos = [], bool $comCsrf = true): ResponseInterface
+    {
+        $cabecalhos += ['Accept' => 'application/json'];
+        if ($metodo !== 'GET' && $comCsrf) {
+            $cabecalhos['X-CSRF-Token'] = (new Csrf(self::SEGREDO))->token('ses:' . $sessao['id']);
+        }
+        $pedido = $this->pedido($metodo, '/app/v1' . $caminho, $cabecalhos, $metodo === 'GET' ? null : ($corpo ?? []), false)
+            ->withCookieParams(['urdi_nav' => self::NAVEGADOR, 'urdi_sessao' => $sessao['token']]);
+        return $this->app()->handle($pedido);
+    }
+
+    /** Os dados de uma resposta, conferindo o status. @return array<string, mixed> */
+    protected function ok(ResponseInterface $resposta, int $status = 200): array
+    {
+        $corpo = (string) $resposta->getBody();
+        $this->assertSame($status, $resposta->getStatusCode(), $corpo);
+        return json_decode($corpo, true, 64, JSON_THROW_ON_ERROR);
+    }
+
+    /** O código de erro de uma resposta, conferindo o status. */
+    protected function erro(ResponseInterface $resposta, int $status): string
+    {
+        $corpo = (string) $resposta->getBody();
+        $this->assertSame($status, $resposta->getStatusCode(), $corpo);
+        return (string) json_decode($corpo, true)['erro']['codigo'];
+    }
+
     /** O código de 6 dígitos do último e-mail de acesso enviado. */
     protected function ultimoCodigo(): string
     {

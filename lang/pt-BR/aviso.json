@@ -1,0 +1,6 @@
+{
+    "padrao_aplicado": "Ficaram com o padrão 1: {campos}. Você pode ajustar quando quiser.",
+    "nada_mudou": "Nada mudou: já estava assim.",
+    "codigo_mudou": "Este item mudou de lugar: o código {anterior} agora é {atual}.",
+    "vi_hoje_ja_registrado": "Você já registrou hoje. Está anotado."
+}

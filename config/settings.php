@@ -56,6 +56,10 @@ return [
         'teto_dias' => (int) $env('SESSAO_TETO_DIAS', 30),
         'sem_lembrar_horas' => (int) $env('SESSAO_SEM_LEMBRAR_HORAS', 12),
     ],
+    'api' => [
+        // Pedidos por minuto, por token da API de integração (0 desliga)
+        'limite_por_minuto' => (int) $env('API_LIMITE_POR_MINUTO', 120),
+    ],
     'caminhos' => [
         'raiz' => $raiz,
         'idiomas' => $raiz . '/lang',

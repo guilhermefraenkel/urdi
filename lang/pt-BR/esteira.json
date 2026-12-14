@@ -1,0 +1,19 @@
+{
+    "areas_sugeridas": {
+        "trabalho": "Trabalho",
+        "estudo": "Estudo",
+        "casa_financas": "Casa e finanças",
+        "saude_bem_estar": "Saúde e bem-estar",
+        "relacoes": "Relações",
+        "criatividade_lazer": "Criatividade e lazer"
+    },
+    "campo": {
+        "prioridade": "prioridade",
+        "complexidade": "complexidade",
+        "peso_ac": "peso da AC",
+        "peso": "peso"
+    },
+    "registro": {
+        "vi_hoje": "Vi hoje"
+    }
+}

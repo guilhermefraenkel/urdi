@@ -129,17 +129,43 @@ final class DaConta
      */
     public function consultar(string $sql, array $parametros = []): array
     {
-        $consulta = $this->pdo->prepare($this->exigirConta($sql));
-        $consulta->execute(['conta_id' => $this->contaId()] + $parametros);
+        [$sql, $parametros] = self::numerarRepetidos($this->exigirConta($sql), ['conta_id' => $this->contaId()] + $parametros);
+        $consulta = $this->pdo->prepare($sql);
+        $consulta->execute($parametros);
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /** @param array<string, scalar|null> $parametros */
     public function executar(string $sql, array $parametros = []): int
     {
-        $consulta = $this->pdo->prepare($this->exigirConta($sql));
-        $consulta->execute(['conta_id' => $this->contaId()] + $parametros);
+        [$sql, $parametros] = self::numerarRepetidos($this->exigirConta($sql), ['conta_id' => $this->contaId()] + $parametros);
+        $consulta = $this->pdo->prepare($sql);
+        $consulta->execute($parametros);
         return $consulta->rowCount();
+    }
+
+    /**
+     * Com o preparo nativo (sem emulação), um nome não pode se repetir na consulta.
+     * Aqui cada repetição ganha um nome próprio (:conta_id, :conta_id__2...) com o mesmo valor.
+     * @param array<string, scalar|null> $parametros
+     * @return array{0: string, 1: array<string, scalar|null>}
+     */
+    private static function numerarRepetidos(string $sql, array $parametros): array
+    {
+        $vistos = [];
+        $sql = (string) preg_replace_callback('/(?<![:\w]):([a-z_][a-z0-9_]*)\b/i', static function (array $m) use (&$vistos, &$parametros): string {
+            $nome = $m[1];
+            $vistos[$nome] = ($vistos[$nome] ?? 0) + 1;
+            if ($vistos[$nome] === 1 || !array_key_exists($nome, $parametros)) {
+                return $m[0];
+            }
+            $novo = $nome . '__' . $vistos[$nome];
+            $parametros[$novo] = $parametros[$nome];
+            return ':' . $novo;
+        }, $sql);
+        // Só os nomes que a consulta usa (o PDO recusa parâmetro sobrando).
+        $usados = array_filter($parametros, static fn ($v, $k) => isset($vistos[$k]) || preg_match('/__\d+$/', (string) $k), ARRAY_FILTER_USE_BOTH);
+        return [$sql, $usados];
     }
 
     private function exigirConta(string $sql): string

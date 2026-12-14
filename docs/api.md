@@ -36,7 +36,7 @@ A documentação completa da API é a tarefa AR006-PRJ010-T007.
 | `convite_conta_existe` | 422 | já existe conta com o e-mail |
 | `erro_interno` | 500 | registrado em `storage/logs/erros-AAAA-MM.log` |
 
-## Rotas
+## Rotas das telas
 
 | Método | Caminho | O quê | Exige |
 |---|---|---|---|
@@ -57,7 +57,6 @@ A documentação completa da API é a tarefa AR006-PRJ010-T007.
 | POST | `/sessoes/{id}/encerrar` | desconectar um acesso | sessão |
 | POST | `/sessoes/encerrar-outras` | desconectar todos os outros | sessão |
 | POST | `/admin/convites` | gerar convite (`email` opcional, `dias`) | administrador |
-| GET | `/api/v1/eu` | a conta e o token em uso | token |
 | POST | `/dev/eco`, GET `/dev/esqueleto` | só fora de produção | — |
 
 ## Separação entre contas
@@ -68,6 +67,115 @@ Todo acesso a dados do usuário passa por `App\Suporte\Banco\DaConta`:
 
 Registro de outra conta responde `nao_encontrado`. Serviços de linha de comando e tarefas agendadas usam `DaConta::daConta($id)`.
 
+## API da esteira (Fase 3)
+
+### Duas portas, as mesmas operações
+
+| Porta | Quem usa | Autenticação | Origem gravada | Extras |
+|---|---|---|---|---|
+| `/api/v1` | integrações, scripts, o MCP (Fase 5) | só `Authorization: Bearer urdi_...` | `api` | limite de uso por token |
+| `/app/v1` | as telas (JavaScript) | cookie de sessão + `X-CSRF-Token` | `tela` | convites do administrador |
+
+A origem é sempre definida pelo servidor: o cliente não manda `origem_registro`. Um token `so_ver` só faz GET.
+
+### Formato das respostas
+
+- **Leitura de um registro**: `{"dados": {...}, "avisos": [...]}`.
+- **Listas**: `{"dados": [...], "paginacao": {"pagina": 1, "por_pagina": 25, "total": 40}}`. Use `?pagina=` e `?por_pagina=` (de 1 a 100; o padrão é 25).
+- **Gravações**: `{"dados": {...}, "auditoria_id": 123, "avisos": [...]}`, com 201 quando cria. Algumas trazem mais campos, como `codigo_anterior` (mover), `tarefas_canceladas` (status) e `item` (registro e "vi hoje").
+- **Avisos**: `{"codigo": "padrao_aplicado", "mensagem": "...", ...}`. São estes:
+  - `padrao_aplicado`, com `campos`;
+  - `nada_mudou`;
+  - `codigo_mudou`, com `anterior` e `atual`;
+  - `vi_hoje_ja_registrado`.
+- **Códigos**: toda entidade vem com `codigo` (o único, número) e `codigo_fragmentado` (`AR1-PRJ1-T1`). Datas e horas vêm no fuso da pessoa, em ISO 8601.
+- **Leitura tolerante do código** nas rotas `{codigo}`:
+  - aceita `12`, `#12` (`%2312` na URL), `AR1-PRJ1`, `ar001-prj001` e espaços;
+  - compara o código inteiro, então `AR1-PRJ1` nunca acha `AR1-PRJ10`;
+  - um código antigo, de antes de uma mudança de lugar, ainda acha o registro e devolve o aviso `codigo_mudou`.
+
+### Repetição segura e limite de uso
+
+- **`Idempotency-Key`** (até 100 caracteres visíveis) em POST, PUT e PATCH, nas duas portas:
+  - o mesmo pedido com a mesma chave, em até 24 horas, devolve a resposta guardada com o cabeçalho `Idempotency-Replayed: true`;
+  - a chave usada com outro caminho ou outro corpo devolve 422 `chave_de_repeticao_usada`;
+  - respostas 5xx não são guardadas.
+- **Limite de uso** (só `/api/v1`): `API_LIMITE_POR_MINUTO` pedidos por token, por minuto (o padrão é 120).
+  - Toda resposta traz `X-RateLimit-Limit` e `X-RateLimit-Remaining`.
+  - Acima do limite, a resposta é 429 `limite_de_uso`, com `Retry-After`.
+
+### Rotas (prefixe com `/api/v1` ou `/app/v1`)
+
+| Método | Caminho | O quê |
+|---|---|---|
+| GET | `/eu` | a conta (e, por token, o token em uso) |
+| GET, POST | `/areas` | listar (`?arquivadas=1`) e criar (`nome`, `peso` 1–3, que vale 1 se não vier, com aviso) |
+| GET | `/areas/sugeridas` | as seis áreas sugeridas, na língua da pessoa |
+| GET, PATCH | `/areas/{codigo}` | ver e editar (`nome`, `peso`, `ordem`, `arquivada`) |
+| GET | `/itens` | listar; filtros `tipo`, `status`, `area`, `tag`, `agrupador`, `ac_vinculada`, `busca`, `area_primeiro`; `ordem` = `codigo`, `nome`, `nota`, `movimentacao`, `criacao` ou `uso_recente` |
+| POST | `/itens` | criar: `tipo` (`ac`, `projeto`, `agrupador`), `area`, `nome`, `status`, `prioridade`, `complexidade`, `peso_ac`, `agrupador`, `ac_vinculada` (as tags vão por `PUT /itens/{codigo}/tags`) |
+| GET, PATCH | `/itens/{codigo}` | ver (com tarefas, registro e, no agrupador, os projetos) e editar (o tipo não muda) |
+| POST | `/itens/{codigo}/status` | `status`; para encerrar ou descartar com tarefas abertas: `decisao_tarefas` = `cancelar` ou `manter` (sem ela, 409 `decisao_tarefas_abertas` com as tarefas em `detalhes`) |
+| POST | `/itens/{codigo}/mover` | `area` (código novo, histórico do item e das tarefas) e/ou `agrupador` (`null` tira) |
+| POST | `/itens/{codigo}/andamento` | registrar andamento (`texto`); movimenta o item |
+| POST | `/itens/{codigo}/vi-hoje` | "vi hoje": 201, ou 200 com `ja_registrado: true` se já houve hoje |
+| PUT | `/itens/{codigo}/tags` | `tags`: a lista completa (nomes ou ids); não movimenta |
+| GET | `/itens/{codigo}/historico` | o Muninn do item |
+| GET, POST | `/tags` | listar (`?arquivadas=1`) e criar (`nome` sem vírgula, `descricao`, `cor` `#RRGGBB`) |
+| PATCH | `/tags/{id}` | editar |
+| POST | `/tags/{id}/arquivar` | arquivar (`arquivada: false` desarquiva) |
+| POST | `/tarefas` | criar: `item` (AC ou projeto), `texto`, `status`, `energia`, `prazo` (AAAA-MM-DD) |
+| GET, PATCH | `/tarefas/{codigo}` | ver (com passos) e editar |
+| POST | `/tarefas/{codigo}/status` | `a_fazer`, `em_andamento`, `feita` (grava `concluida_em`), `cancelada` |
+| POST | `/tarefas/{codigo}/mover` | `item`: número novo no destino, com histórico |
+| POST | `/tarefas/{codigo}/vi-hoje` | "vi hoje" no item dono |
+| GET | `/tarefas/{codigo}/historico` | histórico da tarefa |
+| GET, POST | `/tarefas/{codigo}/passos` | listar e criar passos (`texto`) |
+| PUT | `/tarefas/{codigo}/passos/ordem` | `passos`: todos os ids, na ordem nova |
+| PATCH | `/tarefas/{codigo}/passos/{passo}` | editar o texto |
+| POST | `/tarefas/{codigo}/passos/{passo}/marcar` | `feito`: true ou false |
+| POST | `/tarefas/{codigo}/passos/{passo}/arquivar` | arquivar o passo |
+| GET | `/buscar` | `q` (nome, texto ou código inteiro) e `limite`; devolve `dados` e `por_codigo` |
+| GET | `/historico/{codigo}` | histórico de qualquer código: `entidade`, `mudancas` (com `pode_desfazer`) e `codigos_anteriores` |
+| POST | `/desfazer` | `auditoria_id`; por ora, só o "vi hoje" |
+| GET, PATCH | `/preferencias` | `notacao_codigo`, `modo_nomes`, `fila_curta_qtd`, `modo_escuro`, `reduzir_animacoes`, `celebracao`, `idioma`, `fuso_horario` |
+| GET, POST | `/admin/convites` | **só em `/app/v1`**, só administrador: listar e gerar (`email`, `dias`) |
+
+Toda mudança numa tarefa, inclusive nos passos, grava `atualizada_em` e movimenta o item dono. Tags, nome e prioridade não movimentam.
+
+### Códigos de erro da esteira
+
+| Código | Status | Quando |
+|---|---|---|
+| `codigo_nao_encontrado` | 404 | código inexistente ou de outra conta |
+| `tag_nao_encontrada` | 404 | tag inexistente |
+| `requisicao_invalida` | 400 | corpo que não é um objeto JSON |
+| `campo_desconhecido` | 422 | campo que a operação não aceita (inclusive `origem_registro`) |
+| `nome_obrigatorio`, `texto_obrigatorio`, `texto_longo`, `valor_fora_da_faixa`, `opcao_desconhecida`, `data_nao_reconhecida` | 422 | validação, com `detalhes.campo` |
+| `area_obrigatoria`, `tipo_nao_muda`, `destino_obrigatorio` | 422 | item |
+| `agrupador_sem_prioridade`, `agrupador_nao_tem_tarefas`, `agrupador_sem_registro`, `agrupador_so_em_projeto`, `agrupador_tipo_errado` | 422 | regras do agrupador |
+| `peso_ac_so_em_ac`, `ac_vinculada_so_em_projeto`, `ac_vinculada_tipo_errado` | 422 | AC |
+| `decisao_tarefas_abertas` | 409 | encerrar ou descartar com tarefas abertas sem `decisao_tarefas` |
+| `tarefa_sem_item_dono`, `passo_arquivado`, `ordem_dos_passos_incompleta` | 422 | tarefas e passos |
+| `vi_hoje_nao_existe_em_rotina` | 422 | "vi hoje" numa rotina |
+| `tag_arquivada`, `nome_de_tag_com_virgula`, `cor_nao_reconhecida` | 422 | tags |
+| `tag_ja_existe` | 409 | tag com o mesmo nome |
+| `ja_desfeita` | 409 | desfazer duas vezes |
+| `desfazer_nao_permitido` | 422 | ação que não pode ser desfeita |
+| `chave_de_repeticao_invalida`, `chave_de_repeticao_usada` | 422 | `Idempotency-Key` |
+| `limite_de_uso` | 429 | limite por minuto |
+| `numero_ja_usado` | 422 | importação com número já usado |
+
 ## Ganchos para os módulos seguintes
 
-Serão preenchidos nas Fases 3 e 4 (Pomodoro, anotações, Drive, métricas e migração).
+Os pontos de encaixe já existem e têm testes (`tests/Integracao/Esteira/GanchosTest.php`):
+
+- **Eventos de domínio** (`App\Suporte\Eventos\Eventos`): `ouvir('item.movido', fn)` para um evento, `ouvirTudo(fn)` para todos. Cada evento leva `conta_id`, `tipo_entidade` e a linha apresentada da entidade (com `id`, `codigo` e `codigo_fragmentado`). Servem ao Drive, às métricas e ao recálculo da nota (Fase 4). São estes:
+  - `area.criada`, `area.renomeada`, `area.arquivada`, `area.desarquivada`, `area.peso_mudou`;
+  - `item.criado`, `item.renomeado`, `item.alterado`, `item.ativado`, `item.pausado`, `item.virou_ideia`, `item.encerrado`, `item.descartado`, `item.movido`, `item.movimentado`, `item.andamento`, `item.tags_mudaram`;
+  - `tarefa.criada`, `tarefa.renomeada`, `tarefa.<status>`, `tarefa.movida`.
+- **Movimentação** (`FonteDeMovimentacao`): uma classe que devolve a data mais recente de um item entra em `esteira.fontes_movimentacao`, em `config/container.php`. Assim as anotações podem movimentar o item sem mudar o núcleo.
+- **Busca** (`FonteDeBusca`): uma fonte nova entra em `esteira.fontes_busca`; os resultados aparecem em `/buscar` com o `trecho`.
+- **Pomodoro**: `Registro::registrarPomodoro($codigo, $acaoPomodoroId)` grava uma linha `pomodoro` no registro e movimenta o item.
+- **Desfazer**: `Auditoria::registrarDesfazivel('acao', fn)` ensina o núcleo a desfazer uma ação do módulo. O desfazer nunca apaga: grava uma linha nova (`desfazer`) e marca `desfeita_em`.
+- **Migração**: com a origem `importacao` no `Contexto`, `Itens::criar` e `Tarefas::criar` aceitam o `numero` vindo da planilha. As outras portas recusam o campo.

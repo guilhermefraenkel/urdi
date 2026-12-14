@@ -69,6 +69,16 @@ php bin/urdi migrar --criar-banco
   - recuperação: 3 por hora.
 - **E-mails**: `MAIL_DRIVER=log` grava em `storage/logs/emails-AAAA-MM.log`, para testar sem servidor de e-mail. Em produção, use `MAIL_DRIVER=smtp`: com `log`, a Urdi recusa o envio.
 
+## Esteira e API (Fase 3)
+
+- **Duas portas, as mesmas operações** (detalhes em [docs/api.md](docs/api.md)):
+  - `/api/v1`: só com token (`Authorization: Bearer urdi_...`); origem `api`; limite de uso por token, por minuto (`API_LIMITE_POR_MINUTO`, padrão 120);
+  - `/app/v1`: para as telas, pela sessão e com CSRF; origem `tela`.
+- **Códigos**: único por conta (`#12`) e fragmentado (`AR1-PRJ1-T1`), lidos com tolerância (`ar001-prj001`, `12`). Mover gera código novo e guarda o histórico.
+- **Auditoria**: toda gravação registra antes, depois, origem e autor, e devolve `auditoria_id`. Por ora, só o "vi hoje" pode ser desfeito.
+- **Repetição segura**: mande `Idempotency-Key` nas gravações; o mesmo pedido repetido em 24 horas devolve a mesma resposta.
+- Nota, filas, rotinas e "adiar" chegam na Fase 4.
+
 ## Testes
 
 ```powershell

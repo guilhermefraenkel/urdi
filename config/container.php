@@ -8,11 +8,19 @@ use App\Controllers\Tela\InicioController;
 use App\Middlewares\AutenticacaoMiddleware;
 use App\Middlewares\ExigePapelMiddleware;
 use App\Middlewares\HttpsMiddleware;
+use App\Middlewares\LimiteUsoMiddleware;
 use App\Middlewares\IdiomaMiddleware;
 use App\Middlewares\NavegadorMiddleware;
 use App\Services\Acesso\Convites;
 use App\Services\Acesso\Sessoes;
+use App\Controllers\Api\GeralController;
 use App\Services\Emails;
+use App\Services\Esteira\Auditoria;
+use App\Services\Esteira\Busca;
+use App\Services\Esteira\Movimentacao;
+use App\Services\Esteira\Registro;
+use App\Suporte\Banco\DaConta;
+use App\Suporte\Banco\Transacao;
 use App\Suporte\Banco\Conexao;
 use App\Suporte\Correio\Correio;
 use App\Suporte\Correio\CorreioRecusado;
@@ -125,5 +133,20 @@ return static function (array $config): array {
         AcessoController::class => DI\autowire()->constructorParameter('nomeCookie', $config['cookies']['sessao']),
         InicioController::class => DI\autowire()->constructorParameter('nomeCookie', $config['cookies']['sessao']),
         AdminController::class => DI\autowire()->constructorParameter('urlBase', $config['app']['url']),
+
+        // ---- esteira e API (Fase 3) ----
+        // Ganchos: os módulos seguintes acrescentam fontes de movimentação e de busca aqui.
+        'esteira.fontes_movimentacao' => [],
+        'esteira.fontes_busca' => [],
+        Movimentacao::class => DI\autowire()->constructorParameter('fontes', DI\get('esteira.fontes_movimentacao')),
+        Busca::class => DI\autowire()->constructorParameter('fontes', DI\get('esteira.fontes_busca')),
+        // Só o "vi hoje" pode ser desfeito no núcleo; os módulos registram as suas ações do mesmo jeito.
+        Auditoria::class => static function (ContainerInterface $c): Auditoria {
+            $auditoria = new Auditoria($c->get(DaConta::class), $c->get(Contexto::class), $c->get(Relogio::class), $c->get(Transacao::class));
+            $auditoria->registrarDesfazivel(Registro::ACAO_VI_HOJE, static fn (array $linha) => $c->get(Registro::class)->desfazerViHoje($linha));
+            return $auditoria;
+        },
+        LimiteUsoMiddleware::class => DI\autowire()->constructorParameter('porMinuto', $config['api']['limite_por_minuto']),
+        GeralController::class => DI\autowire()->constructorParameter('urlBase', $config['app']['url']),
     ];
 };

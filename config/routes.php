@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Controllers\Api\EsteiraController;
 use App\Controllers\Api\EuController;
+use App\Controllers\Api\GeralController;
+use App\Controllers\Api\TarefasController;
 use App\Controllers\Tela\AcessoController;
 use App\Controllers\Tela\AdminController;
 use App\Controllers\Tela\ConviteController;
@@ -11,6 +14,8 @@ use App\Controllers\Tela\IdiomaController;
 use App\Controllers\Tela\InicioController;
 use App\Controllers\Tela\SenhaController;
 use App\Middlewares\ExigeContaMiddleware;
+use App\Middlewares\IdempotenciaMiddleware;
+use App\Middlewares\LimiteUsoMiddleware;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
@@ -54,10 +59,71 @@ return static function (App $app, array $config): void {
             ->add('papel.administrador');
     })->add(ExigeContaMiddleware::class);
 
-    // API de integração: só por token Bearer
-    $app->group('/api/v1', function (RouteCollectorProxy $api) {
+    /*
+     * Um cardápio só, duas portas (API e MCP -v3, seção 1):
+     * - /api/v1: API de integração, só por token Bearer (origem "api"); recusa o cookie de sessão;
+     * - /app/v1: API das telas, pela sessão e com CSRF (origem "tela").
+     * As mesmas operações, os mesmos serviços, as mesmas regras.
+     */
+    $codigo = '{codigo:[^/]+}';
+    $operacoes = static function (RouteCollectorProxy $g) use ($codigo): void {
+        // Áreas, ACs, projetos e agrupadores
+        $g->get('/areas', [EsteiraController::class, 'listarAreas']);
+        $g->post('/areas', [EsteiraController::class, 'criarArea']);
+        $g->get('/areas/sugeridas', [EsteiraController::class, 'areasSugeridas']);
+        $g->get('/areas/' . $codigo, [EsteiraController::class, 'verArea']);
+        $g->patch('/areas/' . $codigo, [EsteiraController::class, 'editarArea']);
+        $g->get('/itens', [EsteiraController::class, 'listarItens']);
+        $g->post('/itens', [EsteiraController::class, 'criarItem']);
+        $g->get('/itens/' . $codigo, [EsteiraController::class, 'verItem']);
+        $g->patch('/itens/' . $codigo, [EsteiraController::class, 'editarItem']);
+        $g->post('/itens/' . $codigo . '/status', [EsteiraController::class, 'mudarStatusItem']);
+        $g->post('/itens/' . $codigo . '/mover', [EsteiraController::class, 'moverItem']);
+        $g->post('/itens/' . $codigo . '/andamento', [EsteiraController::class, 'registrarAndamento']);
+        $g->post('/itens/' . $codigo . '/vi-hoje', [EsteiraController::class, 'viHoje']);
+        $g->put('/itens/' . $codigo . '/tags', [EsteiraController::class, 'marcarTags']);
+        $g->get('/itens/' . $codigo . '/historico', [GeralController::class, 'historico']);
+
+        // Tags (Runas)
+        $g->get('/tags', [EsteiraController::class, 'listarTags']);
+        $g->post('/tags', [EsteiraController::class, 'criarTag']);
+        $g->patch('/tags/{id:[0-9]+}', [EsteiraController::class, 'editarTag']);
+        $g->post('/tags/{id:[0-9]+}/arquivar', [EsteiraController::class, 'arquivarTag']);
+
+        // Tarefas e passos
+        $g->post('/tarefas', [TarefasController::class, 'criar']);
+        $g->get('/tarefas/' . $codigo, [TarefasController::class, 'ver']);
+        $g->patch('/tarefas/' . $codigo, [TarefasController::class, 'editar']);
+        $g->post('/tarefas/' . $codigo . '/status', [TarefasController::class, 'mudarStatus']);
+        $g->post('/tarefas/' . $codigo . '/mover', [TarefasController::class, 'mover']);
+        $g->post('/tarefas/' . $codigo . '/vi-hoje', [EsteiraController::class, 'viHoje']);
+        $g->get('/tarefas/' . $codigo . '/historico', [GeralController::class, 'historico']);
+        $g->post('/tarefas/' . $codigo . '/passos', [TarefasController::class, 'criarPasso']);
+        $g->put('/tarefas/' . $codigo . '/passos/ordem', [TarefasController::class, 'reordenarPassos']);
+        $g->patch('/tarefas/' . $codigo . '/passos/{passo:[0-9]+}', [TarefasController::class, 'editarPasso']);
+        $g->post('/tarefas/' . $codigo . '/passos/{passo:[0-9]+}/marcar', [TarefasController::class, 'marcarPasso']);
+        $g->post('/tarefas/' . $codigo . '/passos/{passo:[0-9]+}/arquivar', [TarefasController::class, 'arquivarPasso']);
+
+        // Geral
+        $g->get('/buscar', [GeralController::class, 'buscar']);
+        $g->get('/historico/' . $codigo, [GeralController::class, 'historico']);
+        $g->post('/desfazer', [GeralController::class, 'desfazer']);
+        $g->get('/preferencias', [GeralController::class, 'verPreferencias']);
+        $g->patch('/preferencias', [GeralController::class, 'editarPreferencias']);
+    };
+
+    // API de integração: só por token Bearer, com limite de uso por minuto
+    $app->group('/api/v1', function (RouteCollectorProxy $api) use ($operacoes) {
         $api->get('/eu', [EuController::class, 'eu']);
-    })->add(ExigeContaMiddleware::class);
+        $operacoes($api);
+    })->add(IdempotenciaMiddleware::class)->add(LimiteUsoMiddleware::class)->add(ExigeContaMiddleware::class);
+
+    // API das telas: sessão + CSRF. Convites só existem por esta porta (nunca por token).
+    $app->group('/app/v1', function (RouteCollectorProxy $tela) use ($operacoes) {
+        $operacoes($tela);
+        $tela->get('/admin/convites', [GeralController::class, 'listarConvites'])->add('papel.administrador');
+        $tela->post('/admin/convites', [GeralController::class, 'criarConvite'])->add('papel.administrador');
+    })->add(IdempotenciaMiddleware::class)->add(ExigeContaMiddleware::class);
 
     // Só fora de produção
     if ($config['app']['ambiente'] !== 'production') {
