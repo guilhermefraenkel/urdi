@@ -15,8 +15,9 @@ final class Conexao
     /**
      * @param array{host: string, porta: int, banco: string, usuario: string, senha: string} $db
      * @param string|null $banco outro banco (ex.: o de testes); '' = conectar sem escolher banco
+     * @param int|null $espera segundos até desistir de conectar
      */
-    public static function criar(array $db, ?string $banco = null): PDO
+    public static function criar(array $db, ?string $banco = null, ?int $espera = null): PDO
     {
         $banco ??= $db['banco'];
         $dsn = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $db['host'], $db['porta']);
@@ -28,7 +29,7 @@ final class Conexao
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_STRINGIFY_FETCHES => false,
-        ]);
+        ] + ($espera === null ? [] : [PDO::ATTR_TIMEOUT => $espera]));
         $pdo->exec("SET time_zone = '+00:00'");
         $pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
         return $pdo;

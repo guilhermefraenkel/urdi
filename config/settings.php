@@ -36,6 +36,16 @@ return [
         'senha' => (string) $env('DB_PASSWORD', ''),
         'banco_teste' => (string) $env('DB_TESTE_DATABASE', 'urdi_teste'),
     ],
+    // Métricas de produto: outro banco. Sem usuário próprio, valem os dados de conexão do DB_*.
+    'metricas' => [
+        'ativas' => $bool('METRICAS_ATIVAS', true),
+        'host' => (string) $env('METRICAS_HOST', $env('DB_HOST', '127.0.0.1')),
+        'porta' => (int) $env('METRICAS_PORT', $env('DB_PORT', 3306)),
+        'banco' => (string) $env('METRICAS_DATABASE', 'urdi_metricas'),
+        'usuario' => (string) $env('METRICAS_USERNAME', $env('DB_USERNAME', 'root')),
+        'senha' => (string) ($env('METRICAS_USERNAME') === null ? $env('DB_PASSWORD', '') : $env('METRICAS_PASSWORD', '')),
+        'banco_teste' => (string) $env('METRICAS_TESTE_DATABASE', 'urdi_metricas_teste'),
+    ],
     'email' => [
         'driver' => (string) $env('MAIL_DRIVER', 'log'),
         'host' => (string) $env('MAIL_HOST', ''),
@@ -65,6 +75,7 @@ return [
         'idiomas' => $raiz . '/lang',
         'visoes' => $raiz . '/app/Views',
         'migracoes' => $raiz . '/database/migrations',
+        'migracoes_metricas' => $raiz . '/database/migrations_metricas',
         'logs' => $raiz . '/storage/logs',
     ],
 ];

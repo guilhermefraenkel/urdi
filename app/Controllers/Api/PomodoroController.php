@@ -6,8 +6,10 @@ namespace App\Controllers\Api;
 
 use App\Services\Esteira\Validar;
 use App\Services\Pomodoro\Blocos;
+use App\Services\Pomodoro\Indicadores;
 use App\Services\Pomodoro\Parametros;
 use App\Services\Pomodoro\Pausas;
+use App\Services\Pomodoro\Periodo;
 use App\Services\Pomodoro\ResumoDoDia;
 use App\Services\Pomodoro\Vetores;
 use App\Suporte\Banco\RelogioDaConta;
@@ -25,6 +27,7 @@ final class PomodoroController extends ControladorApi
         private readonly Blocos $blocos,
         private readonly Pausas $pausas,
         private readonly ResumoDoDia $resumo,
+        private readonly Indicadores $indicadores,
         private readonly RelogioDaConta $tempo,
     ) {
         parent::__construct($tradutor);
@@ -92,6 +95,23 @@ final class PomodoroController extends ControladorApi
     public function resumoDoDia(Pedido $pedido, Resposta $resposta): Resposta
     {
         return $this->dados($resposta, $this->resumo->doDia($this->dataPedida($pedido)));
+    }
+
+    // ---------------------------------------------------------------- indicadores
+
+    /** indicadores: ?periodo= bloco, dia (padrão), semana ou mes; o que contém ?data=. */
+    public function indicadores(Pedido $pedido, Resposta $resposta): Resposta
+    {
+        $tipo = Validar::opcao($pedido->getQueryParams()['periodo'] ?? 'dia', 'periodo', ['bloco', ...Periodo::TIPOS]);
+        $data = $this->dataPedida($pedido);
+        return $this->dados($resposta, $tipo === 'bloco'
+            ? ['periodo' => 'bloco', 'data' => $data, 'blocos' => $this->indicadores->dosBlocos($data)]
+            : $this->indicadores->doPeriodo(Periodo::de($tipo, $data)));
+    }
+
+    public function itensParados(Pedido $pedido, Resposta $resposta): Resposta
+    {
+        return $this->dados($resposta, $this->indicadores->itensParados());
     }
 
     // ---------------------------------------------------------------- blocos

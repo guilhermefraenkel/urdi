@@ -20,6 +20,8 @@ use App\Services\Esteira\Auditoria;
 use App\Services\Esteira\Busca;
 use App\Services\Esteira\Movimentacao;
 use App\Services\Esteira\Registro;
+use App\Services\Metricas\BancoDeMetricas;
+use App\Services\Metricas\RegistroDeUso;
 use App\Services\Pomodoro\Movimentos;
 use App\Suporte\Banco\DaConta;
 use App\Suporte\Banco\Transacao;
@@ -31,6 +33,7 @@ use App\Suporte\Correio\CorreioSmtp;
 use App\Suporte\Seguranca\Segredos;
 use App\Suporte\Contexto;
 use App\Suporte\Erros\ManipuladorErros;
+use App\Suporte\Eventos\Eventos;
 use App\Suporte\Http\Cookies;
 use App\Suporte\Http\Csrf;
 use App\Suporte\Idioma\Formatador;
@@ -97,6 +100,7 @@ return static function (array $config): array {
             $c->get(Visao::class),
             $c->get(Log::class),
             (bool) $config['app']['debug'],
+            static fn (Throwable $erro) => $c->get(RegistroDeUso::class)->erro($erro, $c->get(Contexto::class)->contaId),
         ),
 
         HttpsMiddleware::class => static fn (ContainerInterface $c) => new HttpsMiddleware(
@@ -114,6 +118,15 @@ return static function (array $config): array {
         ),
 
         PDO::class => static fn () => Conexao::criar($config['db']),
+
+        // ---- métricas de produto: escutam todos os eventos e gravam só os de config/metricas.php ----
+        BancoDeMetricas::class => static fn () => new BancoDeMetricas($config['metricas']),
+        RegistroDeUso::class => DI\autowire()->constructorParameter('catalogo', require __DIR__ . '/metricas.php'),
+        Eventos::class => static function (ContainerInterface $c): Eventos {
+            $eventos = new Eventos();
+            $eventos->ouvirTudo(static fn (string $evento, array $dados) => $c->get(RegistroDeUso::class)->ouvir($evento, $dados));
+            return $eventos;
+        },
 
         // ---- acesso (Fase 2) ----
         Segredos::class => static fn () => new Segredos($config['app']['segredo']),

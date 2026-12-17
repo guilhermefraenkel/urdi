@@ -32,6 +32,8 @@ abstract class CasoDeTeste extends TestCase
                 'idioma_padrao' => 'pt-BR',
                 'fuso_padrao' => 'America/Sao_Paulo',
             ],
+            // Sem banco de métricas por padrão: os testes nunca escrevem no de desenvolvimento.
+            'metricas' => ['ativas' => false],
             'cookies' => ['sessao' => 'urdi_sessao', 'navegador' => 'urdi_nav', 'dominio' => '', 'seguro' => 'auto'],
         ], $sobrepor));
     }

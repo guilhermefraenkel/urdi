@@ -13,6 +13,7 @@
         "recorrentes": "Ações Recorrentes",
         "agora": "O bloco de agora",
         "resumo": "Resumo do dia",
+        "relatorios": "Relatórios",
         "parametros": "Tempos, língua e visual"
     },
     "conceito": {
@@ -31,7 +32,12 @@
         "acoes_recorrentes": "Ações Recorrentes",
         "triagem": "Triagem",
         "desdobrar": "Desdobrar",
-        "descanso": "Pausa e descanso"
+        "descanso": "Pausa e descanso",
+        "taxa_execucao": "Taxa de execução",
+        "taxa_fuga": "Taxa de fuga",
+        "taxa_dispersao": "Taxa de dispersão",
+        "taxa_espurgo": "Taxa de espurgo",
+        "item_parado": "Item parado"
     },
     "inicio": {
         "ir_direto": "Ir direto para um bloco",
@@ -259,8 +265,85 @@
         "andaram": "Andaram",
         "itens": "Itens da esteira que andaram",
         "outros_dias": "Outros dias",
+        "em_numeros": "Este dia em números",
         "anterior": "Dia anterior",
         "seguinte": "Dia seguinte"
+    },
+    "relatorios": {
+        "escolher": "Escolher o período",
+        "periodo": { "bloco": "Bloco", "dia": "Dia", "semana": "Semana", "mes": "Mês" },
+        "outros_periodos": "Outros períodos",
+        "anterior": "Período anterior",
+        "seguinte": "Período seguinte",
+        "blocos_do_dia": "Os blocos do dia",
+        "escolhas": "As escolhas da semana",
+        "retomar": "Quer retomar?",
+        "retomar_texto": "Itens ativos que não andam há mais de {dias} dias. Retome, pause ou deixe como está: você decide.",
+        "ha_dias": "há {n, plural, one {# dia} other {# dias}}",
+        "minutos": "{n, number} min",
+        "duracao": "{real, number} min (previsto: {prevista, number})",
+        "variacao": { "maior": "{n, number} a mais", "menor": "{n, number} a menos", "igual": "sem mudança" },
+        "encerramento": { "antes": "encerrado antes", "no_tempo": "no tempo", "estendido": "estendido" },
+        "semana": {
+            "sem_meta": "Nenhuma meta definida nesta semana.",
+            "em_curso": "Semana em curso.",
+            "espera_desfecho": "Esta semana se fecha quando você disser como ficou a meta."
+        },
+        "coluna": { "dia": "Dia", "escolha": "Escolha", "como_ficou": "Como ficou" },
+        "grupo": {
+            "acoes": "Ações",
+            "blocos": "Blocos e tempos",
+            "roe": "ROE",
+            "esteira": "Esteira",
+            "uc": "Única Coisa (UC)",
+            "atv": "3 atividades (3ATV)",
+            "metas": "Metas da semana"
+        },
+        "medida": {
+            "bloco": "Bloco",
+            "programadas": "Programadas",
+            "concluidas": "Concluídas",
+            "andaram": "Andaram",
+            "fugas": "Fugas",
+            "taxa_execucao": "Taxa de execução",
+            "taxa_fuga": "Taxa de fuga",
+            "taxa_dispersao": "Taxa de dispersão",
+            "duracao": "Duração",
+            "quantidade": "Blocos",
+            "sem_movimento": "Blocos sem movimento",
+            "encerrados_antes": "Encerrados antes",
+            "encerrados_no_tempo": "Encerrados no tempo",
+            "encerrados_estendido": "Estendidos",
+            "duracao_execucao": "Duração média do bloco",
+            "duracao_pausa": "Duração média da pausa",
+            "duracao_descanso": "Duração média do descanso longo",
+            "tamanho": "Oportunidades guardadas",
+            "entradas": "Entraram",
+            "espurgos": "Espurgos",
+            "taxa_espurgo": "Taxa de espurgo",
+            "variacao": "Em relação ao período anterior",
+            "itens_tocados": "Itens que andaram",
+            "itens_parados": "Itens parados",
+            "atendi": "Atendi",
+            "parcial": "Em parte",
+            "nao_atendi": "Não atendi",
+            "sem_avaliacao": "Sem avaliação",
+            "ms_concluida": "Concluídas",
+            "ms_mantida": "Mantidas",
+            "ms_abandonada": "Abandonadas",
+            "semanas_ate_concluir": "Semanas até concluir (média)",
+            "semanas_ate_abandonar": "Semanas até abandonar (média)"
+        },
+        "sem": {
+            "programadas": "Nenhuma ação programada neste período.",
+            "movimento": "Nenhuma ação concluída ou que andou neste período.",
+            "blocos": "Nenhum bloco neste período.",
+            "pausa": "Nenhuma pausa neste período.",
+            "descanso": "Nenhum descanso longo neste período.",
+            "roe": "O ROE estava vazio neste período.",
+            "parados_passado": "Só dá para saber no período atual.",
+            "metas": "Nenhuma neste mês."
+        }
     },
     "historico": {
         "desfeito": "desfeito",
@@ -294,6 +377,9 @@
         "notacao_codigo": "Código dos itens da esteira",
         "modo_escuro": "Claro ou escuro",
         "reduzir_animacoes": "Reduzir animações",
-        "celebracao": "Celebrar discretamente quando algo é concluído"
+        "celebracao": "Celebrar discretamente quando algo é concluído",
+        "privacidade": "Privacidade",
+        "ajudar_melhorar": "Ajudar a melhorar a {marca}",
+        "ajudar_melhorar_texto": "Guarda sinais de uso sem o seu nome, como “começou um bloco”. Nunca guarda os seus textos nem os códigos dos seus itens. Desligada, só problemas técnicos são registrados."
     }
 }

@@ -12,6 +12,7 @@ use App\Suporte\Banco\Datas;
 use App\Suporte\Banco\RelogioDaConta;
 use App\Suporte\Banco\Transacao;
 use App\Suporte\Erros\ErroDominio;
+use App\Suporte\Eventos\Eventos;
 
 /** Pausa curta (Y) depois de cada bloco e descanso longo (Z) a cada N blocos do dia (regras 5 a 7). */
 final class Pausas
@@ -25,6 +26,7 @@ final class Pausas
         private readonly Parametros $parametros,
         private readonly Cronometro $cronometro,
         private readonly BlocoAtual $atual,
+        private readonly Eventos $eventos,
     ) {
     }
 
@@ -83,13 +85,15 @@ final class Pausas
     /** $fim opcional, como no bloco. @return array{pausa: array<string, mixed>, auditoria_id: int} */
     public function encerrar(mixed $fim = null): array
     {
-        return $this->mudar('encerrar', function (array $p) use ($fim): array {
+        $resultado = $this->mudar('encerrar', function (array $p) use ($fim): array {
             $momento = $this->cronometro->fim((string) $p['inicio'], $fim);
             return [
                 'fim_real' => Datas::paraBanco($momento),
                 'encerramento' => Cronometro::encerramento(Datas::doBanco((string) $p['inicio']), $momento, (int) $p['minutos_previstos']),
             ];
         });
+        $this->eventos->emitir('pomodoro.pausa_encerrada', ['conta_id' => $this->daConta->contaId(), 'tipo' => $resultado['pausa']['tipo'], 'encerramento' => $resultado['pausa']['encerramento']]);
+        return $resultado;
     }
 
     /** @param callable(array<string, mixed>): array<string, scalar|null> $mudancas @return array{pausa: array<string, mixed>, auditoria_id: int} */

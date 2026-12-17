@@ -11,6 +11,7 @@ use App\Services\Esteira\Rotinas;
 use App\Services\Esteira\Validar;
 use App\Suporte\Banco\DaConta;
 use App\Suporte\Banco\Transacao;
+use App\Suporte\Eventos\Eventos;
 
 /**
  * Parâmetros do método: X (execução), Y (pausa curta), Z (descanso longo), N (blocos até o
@@ -34,6 +35,7 @@ final class Parametros
         private readonly Auditoria $auditoria,
         private readonly Autoria $autoria,
         private readonly Transacao $transacao,
+        private readonly Eventos $eventos,
     ) {
     }
 
@@ -83,7 +85,12 @@ final class Parametros
             }
             return $this->auditoria->registrar('parametros_pomodoro', $this->daConta->contaId(), 'editar', $antes, $this->obter());
         });
-        return ['parametros' => $this->obter(), 'auditoria_id' => $auditoriaId];
+        $parametros = $this->obter();
+        $tempos = array_intersect_key($parametros, self::PADRAO);
+        if (array_intersect_key($mudancas, $tempos) !== []) {
+            $this->eventos->emitir('pomodoro.parametros_alterados', ['conta_id' => $this->daConta->contaId()] + $tempos);
+        }
+        return ['parametros' => $parametros, 'auditoria_id' => $auditoriaId];
     }
 
     /**

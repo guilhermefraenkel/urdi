@@ -72,8 +72,13 @@ Todas pedem conta aberta e só leem; gravar é com `/app/v1/pomodoro`.
 | `/pomodoro/recorrentes` | Ações Recorrentes |
 | `/pomodoro/agora` | execução, fechamento ou pausa, conforme o momento |
 | `/pomodoro/resumo` | Skald, com `?data=AAAA-MM-DD` |
+| `/pomodoro/relatorios` | indicadores em tabelas: `?periodo=` (`bloco`, `dia`, `semana`, `mes`) e `?data=` |
 | `/pomodoro/acoes/{id}` | uma ação, as partes e o Muninn |
 | `/pomodoro/parametros` | tempos, língua e visual |
+
+### Privacidade (só em `/app/v1`)
+
+`PATCH /app/v1/preferencias/privacidade` com `ajudar_melhorar` (`true` ou `false`). Desligada, nenhum evento de uso da pessoa é gravado.
 
 ### Ajuda (Bragi; só em `/app/v1`)
 
@@ -307,7 +312,7 @@ Avisos novos: `fila_reorganizada`, `oferta_abandono` (com `data`) e `na_fila_des
 
 ## Pomodoro (Fase 2 do módulo)
 
-As mesmas convenções da esteira: duas portas, `auditoria_id` e `avisos` em toda gravação, `Idempotency-Key`, campos desconhecidos recusados. Ações, blocos, pausas e vetores usam o `id` (número); itens da esteira entram por qualquer forma do código e voltam com o atual. Os indicadores chegam na fase 4 do módulo.
+As mesmas convenções da esteira: duas portas, `auditoria_id` e `avisos` em toda gravação, `Idempotency-Key`, campos desconhecidos recusados. Ações, blocos, pausas e vetores usam o `id` (número); itens da esteira entram por qualquer forma do código e voltam com o atual.
 
 ### Rotas (prefixe com `/api/v1/pomodoro` ou `/app/v1/pomodoro`)
 
@@ -324,6 +329,8 @@ As mesmas convenções da esteira: duas portas, `auditoria_id` e `avisos` em tod
 | POST | `/dia` | definir UC e 3ATV: `uc` e `atividades` (até 3; texto ou `{texto, ligada_a_uc}`); devolve `rotina_fechada` |
 | POST | `/vetores/{id}/avaliar` | `avaliacao`: `atendi`, `parcial` ou `nao_atendi` |
 | GET | `/dia/resumo` | Skald: `concluidas`, `andaram` e `itens_tocados` de `?data=` (padrão: hoje); só o que andou |
+| GET | `/indicadores` | `?periodo=` `bloco`, `dia` (padrão), `semana` ou `mes`, o que contém `?data=` (padrão: hoje). Só blocos fechados contam; taxas de 0 a 1, ou `null` sem o que dividir; `itens_parados` é `null` em períodos passados |
+| GET | `/indicadores/itens-parados` | itens ativos sem movimento há mais de 30 dias, com `dias_parado` |
 | GET | `/blocos`, `/blocos/{id}` | os blocos de `?data=` (padrão: hoje) e um bloco |
 | POST | `/bloco/programar` | abre a programação ou retoma a que está aberta (aí `auditoria_id` é `null`); devolve também a `triagem` |
 | POST | `/bloco/iniciar` | começa a execução; exige a triagem feita |
@@ -391,6 +398,7 @@ Os pontos de encaixe já existem e têm testes (`tests/Integracao/Esteira/Gancho
   - `item.criado`, `item.renomeado`, `item.alterado`, `item.ativado`, `item.pausado`, `item.virou_ideia`, `item.encerrado`, `item.descartado`, `item.movido`, `item.movimentado`, `item.andamento`, `item.tags_mudaram`;
   - `tarefa.criada`, `tarefa.renomeada`, `tarefa.<status>`, `tarefa.movida`;
   - `rotina.criada`, `rotina.renomeada`, `rotina.fechada` (com `status_fechamento` e `oferta_aceita`), `rotina.ativada`, `rotina.pausada`, `rotina.encerrada`.
+- **Métricas de uso**: acrescente o evento e as propriedades aceitas em `config/metricas.php` e emita-o por `Eventos`, com `conta_id`, depois da gravação. O que não está no catálogo não é gravado.
 - **Movimentação** (`FonteDeMovimentacao`): uma classe que devolve a data mais recente de um item entra em `esteira.fontes_movimentacao`, em `config/container.php`. Assim as anotações podem movimentar o item sem mudar o núcleo.
 - **Busca** (`FonteDeBusca`): uma fonte nova entra em `esteira.fontes_busca`; os resultados aparecem em `/buscar` com o `trecho`.
 - **Pomodoro**: serviços internos, sem passar pela rede:

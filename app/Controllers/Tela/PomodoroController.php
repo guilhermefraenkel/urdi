@@ -13,15 +13,19 @@ use App\Services\Esteira\Rotinas;
 use App\Services\Esteira\Validar;
 use App\Services\Pomodoro\Acoes;
 use App\Services\Pomodoro\Blocos;
+use App\Services\Pomodoro\Indicadores;
 use App\Services\Pomodoro\Ligacoes;
 use App\Services\Pomodoro\Movimentos;
 use App\Services\Pomodoro\Parametros;
 use App\Services\Pomodoro\Pausas;
+use App\Services\Pomodoro\Periodo;
 use App\Services\Pomodoro\Recorrentes;
 use App\Services\Pomodoro\ResumoDoDia;
 use App\Services\Pomodoro\Vetores;
 use App\Services\Preferencias;
 use App\Suporte\Banco\RelogioDaConta;
+use App\Suporte\Contexto;
+use App\Suporte\Eventos\Eventos;
 use App\Suporte\Idioma\Tradutor;
 use App\Suporte\Visao\Visao;
 use DateTimeImmutable;
@@ -36,6 +40,7 @@ use Psr\Http\Message\ServerRequestInterface as Pedido;
 final class PomodoroController extends ControladorDeTela
 {
     private const ITENS_PARA_ESCOLHER = 100;
+    private const PERIODOS = ['bloco', ...Periodo::TIPOS];
 
     /** @var array<string, mixed> bloco e triagem, lidos uma vez por pedido */
     private array $agora = [];
@@ -50,6 +55,7 @@ final class PomodoroController extends ControladorDeTela
         private readonly Recorrentes $recorrentes,
         private readonly Parametros $parametros,
         private readonly ResumoDoDia $resumo,
+        private readonly Indicadores $indicadores,
         private readonly Filas $filas,
         private readonly Itens $itens,
         private readonly Areas $areas,
@@ -59,6 +65,8 @@ final class PomodoroController extends ControladorDeTela
         private readonly Preferencias $preferencias,
         private readonly Tradutor $tradutor,
         private readonly RelogioDaConta $tempo,
+        private readonly Eventos $eventos,
+        private readonly Contexto $contexto,
     ) {
     }
 
@@ -191,11 +199,33 @@ final class PomodoroController extends ControladorDeTela
         $pedida = $pedido->getQueryParams()['data'] ?? '';
         $data = $pedida === '' ? $hoje : Validar::data($pedida, 'data');
         $dia = new DateTimeImmutable($data);
+        $this->eventos->emitir('pomodoro.fechamento_dia_aberto', ['conta_id' => $this->contexto->contaId]);
         return $this->tela($pedido, $resposta, 'resumo', 'pomodoro.resumo', [
             'resumo' => $this->resumo->doDia($data),
             'blocosDoDia' => array_values(array_filter($this->blocos->doDia($data), static fn (array $b) => $b['estado'] === 'fechado')),
             'anterior' => $dia->modify('-1 day')->format('Y-m-d'),
             'seguinte' => $data < $hoje ? $dia->modify('+1 day')->format('Y-m-d') : null,
+        ]);
+    }
+
+    /** Os indicadores em tabelas: por bloco, dia, semana ou mês, com os itens parados. */
+    public function relatorios(Pedido $pedido, Resposta $resposta): Resposta
+    {
+        $pedidos = $pedido->getQueryParams();
+        $tipo = Validar::opcao($pedidos['periodo'] ?? 'dia', 'periodo', self::PERIODOS);
+        $hoje = $this->tempo->hoje();
+        $data = ($pedidos['data'] ?? '') === '' ? $hoje : Validar::data($pedidos['data'], 'data');
+        $periodo = Periodo::de($tipo === 'bloco' ? 'dia' : $tipo, $data);
+        return $this->tela($pedido, $resposta, 'relatorios', 'pomodoro.relatorios', [
+            'tipo' => $tipo,
+            'tipos' => self::PERIODOS,
+            'data' => $data,
+            'periodo' => $periodo,
+            'indicadores' => $tipo === 'bloco' ? null : $this->indicadores->doPeriodo($periodo),
+            'blocosDoDia' => in_array($tipo, ['bloco', 'dia'], true) ? $this->indicadores->dosBlocos($data) : [],
+            'parados' => $periodo->contem($hoje) ? $this->indicadores->itensParados() : [],
+            'anterior' => $periodo->anterior()->inicio,
+            'seguinte' => $periodo->diaSeguinte() <= $hoje ? $periodo->seguinte()->inicio : null,
         ]);
     }
 
@@ -218,7 +248,7 @@ final class PomodoroController extends ControladorDeTela
         return $this->tela($pedido, $resposta, 'parametros', 'pomodoro.parametros', [
             'parametros' => $this->parametros->obter(),
             'rotinas' => $this->rotinas->listar(['status' => 'ativa'], 1, self::ITENS_PARA_ESCOLHER)['rotinas'],
-            'preferencias' => $this->preferencias->paraApi(),
+            'preferencias' => $this->preferencias->paraApi() + $this->preferencias->privacidade(),
             'idiomas' => $idiomas,
             'fusos' => DateTimeZone::listIdentifiers(),
         ]);
@@ -259,7 +289,11 @@ final class PomodoroController extends ControladorDeTela
     private function energia(Pedido $pedido): ?string
     {
         $energia = $pedido->getQueryParams()['energia'] ?? '';
-        return in_array($energia, Ligacoes::ENERGIAS, true) ? $energia : null;
+        if (!in_array($energia, Ligacoes::ENERGIAS, true)) {
+            return null;
+        }
+        $this->eventos->emitir('pomodoro.filtro_energia', ['conta_id' => $this->contexto->contaId, 'energia' => $energia]);
+        return $energia;
     }
 
     /**

@@ -101,8 +101,23 @@ final class Console
         if (in_array('--criar-banco', $opcoes, true)) {
             Conexao::criarBanco($db, $banco);
         }
-        $migrador = new Migrador(Conexao::criar($db, $banco), $this->config['caminhos']['migracoes']);
+        $this->aplicar($db, $banco, $this->config['caminhos']['migracoes']);
 
+        // Com --banco=, é só aquele banco (o principal, com outro nome).
+        if ($this->opcao($opcoes, 'banco') === null && $this->config['metricas']['ativas']) {
+            $metricas = $this->config['metricas'];
+            if (in_array('--criar-banco', $opcoes, true)) {
+                Conexao::criarBanco($metricas, $metricas['banco']);
+            }
+            $this->aplicar($metricas, $metricas['banco'], $this->config['caminhos']['migracoes_metricas']);
+        }
+        return 0;
+    }
+
+    /** @param array<string, mixed> $db */
+    private function aplicar(array $db, string $banco, string $pasta): void
+    {
+        $migrador = new Migrador(Conexao::criar($db, $banco), $pasta);
         foreach ($migrador->alterados() as $arquivo) {
             $this->erro($this->t->t('cli.migrar.alterado', ['arquivo' => $arquivo]));
         }
@@ -110,12 +125,22 @@ final class Console
         $this->linha($aplicados === []
             ? $this->t->t('cli.migrar.nada_pendente', ['banco' => $banco])
             : $this->t->t('cli.migrar.concluido', ['n' => count($aplicados), 'banco' => $banco]));
-        return 0;
     }
 
     private function situacao(): int
     {
-        $migrador = new Migrador(Conexao::criar($this->config['db']), $this->config['caminhos']['migracoes']);
+        $this->mostrarSituacao($this->config['db'], $this->config['caminhos']['migracoes']);
+        if ($this->config['metricas']['ativas']) {
+            $this->mostrarSituacao($this->config['metricas'], $this->config['caminhos']['migracoes_metricas']);
+        }
+        return 0;
+    }
+
+    /** @param array<string, mixed> $db */
+    private function mostrarSituacao(array $db, string $pasta): void
+    {
+        $migrador = new Migrador(Conexao::criar($db), $pasta);
+        $this->linha($this->t->t('cli.situacao.banco', ['banco' => $db['banco']]));
         $aplicados = $migrador->aplicados();
         foreach (array_keys($migrador->scripts()) as $arquivo) {
             $this->linha(($aplicados[$arquivo] ?? null) !== null
@@ -125,7 +150,6 @@ final class Console
         foreach ($migrador->alterados() as $arquivo) {
             $this->erro($this->t->t('cli.migrar.alterado', ['arquivo' => $arquivo]));
         }
-        return 0;
     }
 
     /** @param list<string> $opcoes */

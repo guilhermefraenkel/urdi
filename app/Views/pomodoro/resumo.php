@@ -32,5 +32,6 @@ $nAndaram = count($resumo['andaram']);
 </section>
 <nav class="d-flex gap-3 mt-3" aria-label="<?= $v->t('pomodoro.resumo.outros_dias') ?>">
     <a href="/pomodoro/resumo?data=<?= $anterior ?>"><?= $v->t('pomodoro.resumo.anterior') ?></a>
+    <a href="/pomodoro/relatorios?periodo=dia&amp;data=<?= $v->e($resumo['data']) ?>"><?= $v->t('pomodoro.resumo.em_numeros') ?></a>
     <?php if ($seguinte !== null): ?><a href="/pomodoro/resumo?data=<?= $seguinte ?>"><?= $v->t('pomodoro.resumo.seguinte') ?></a><?php endif; ?>
 </nav>

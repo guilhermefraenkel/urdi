@@ -53,7 +53,7 @@ $escolhas = [
     </form>
 </section>
 
-<section class="urdi-cartao" aria-labelledby="sec-visual">
+<section class="urdi-cartao mb-4" aria-labelledby="sec-visual">
     <h2 id="sec-visual" class="h5"><?= $v->t('pomodoro.parametros.visual') ?></h2>
     <form method="post" data-metodo="PATCH" data-api="/app/v1/preferencias" data-ir="/pomodoro/parametros">
         <div class="row g-3">
@@ -73,5 +73,17 @@ $escolhas = [
             </div>
         <?php endforeach; ?>
         <button type="submit" class="btn btn-primary mt-3"><?= $v->t('pomodoro.gravar') ?></button>
+    </form>
+</section>
+
+<section class="urdi-cartao" aria-labelledby="sec-privacidade">
+    <h2 id="sec-privacidade" class="h5"><?= $v->t('pomodoro.parametros.privacidade') ?></h2>
+    <form method="post" data-metodo="PATCH" data-api="/app/v1/preferencias/privacidade" data-recado="<?= $v->t('pomodoro.gravado') ?>">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="ajudar_melhorar" name="ajudar_melhorar" data-tipo="booleano" aria-describedby="ajudar_melhorar_texto"<?= $preferencias['ajudar_melhorar'] ? ' checked' : '' ?>>
+            <label class="form-check-label" for="ajudar_melhorar"><?= $v->t('pomodoro.parametros.ajudar_melhorar', ['marca' => $v->tCru('marca.nome')]) ?></label>
+        </div>
+        <p id="ajudar_melhorar_texto" class="form-text"><?= $v->t('pomodoro.parametros.ajudar_melhorar_texto') ?></p>
+        <button type="submit" class="btn btn-primary"><?= $v->t('pomodoro.gravar') ?></button>
     </form>
 </section>

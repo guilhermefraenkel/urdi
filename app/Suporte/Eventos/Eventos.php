@@ -6,8 +6,8 @@ namespace App\Suporte\Eventos;
 
 /**
  * Eventos de domínio (Ganchos): o núcleo avisa quando áreas, itens, tarefas e rotinas
- * nascem, mudam de nome, de lugar ou de status. No núcleo ninguém escuta; o módulo do
- * Drive, o de métricas e o recálculo da nota (Fase 4) se penduram aqui.
+ * nascem, mudam de nome, de lugar ou de status, e os módulos avisam o que é deles. O registro
+ * de uso (Services/Metricas) escuta tudo; o módulo do Drive se pendura aqui também.
  *
  * Os eventos são emitidos depois da gravação. Quem escuta não deve lançar exceção
  * para desfazer a operação: o que já foi gravado está gravado.

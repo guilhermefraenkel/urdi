@@ -11,6 +11,7 @@ use App\Suporte\Banco\DaConta;
 use App\Suporte\Banco\RelogioDaConta;
 use App\Suporte\Banco\Transacao;
 use App\Suporte\Erros\ErroDominio;
+use App\Suporte\Eventos\Eventos;
 use DateTimeImmutable;
 
 /**
@@ -31,6 +32,7 @@ final class Vetores
         private readonly RelogioDaConta $tempo,
         private readonly Parametros $parametros,
         private readonly BlocoAtual $atual,
+        private readonly Eventos $eventos,
     ) {
     }
 
@@ -69,7 +71,7 @@ final class Vetores
         Validar::soCampos($dados, ['texto', 'manter']);
         $manter = isset($dados['manter']) && Validar::booleano($dados['manter'], 'manter');
         $texto = $manter ? null : Validar::texto($dados['texto'] ?? null, 'texto', 500, 'texto_obrigatorio');
-        return $this->transacao->executar(function () use ($manter, $texto): array {
+        $resultado = $this->transacao->executar(function () use ($manter, $texto): array {
             $this->atual->travar();
             $inicio = self::segunda($this->tempo->hoje());
             if ($this->daConta->buscarUm('semana', ['inicio' => $inicio]) !== null) {
@@ -94,6 +96,8 @@ final class Vetores
                 'auditoria_id' => $this->auditoria->registrar('semana', $id, 'definir_ms', null, $semana),
             ];
         });
+        $this->eventos->emitir('pomodoro.ms_definida', ['conta_id' => $this->daConta->contaId(), 'mantida' => $manter]);
+        return $resultado;
     }
 
     /**
@@ -154,7 +158,7 @@ final class Vetores
         if ($uc === null && $atividades === []) {
             throw new ErroDominio('texto_obrigatorio', 422, [], ['campo' => 'uc']);
         }
-        return $this->transacao->executar(function () use ($uc, $atividades): array {
+        $resultado = $this->transacao->executar(function () use ($uc, $atividades): array {
             $this->atual->travar();
             $hoje = $this->tempo->hoje();
             $pendentes = $this->aAvaliar();
@@ -183,6 +187,10 @@ final class Vetores
                 'auditoria_id' => $this->auditoria->registrar('vetor_dia', (int) $depois[0]['id'], 'definir_dia', ['vetores' => $antes], ['vetores' => $depois]),
             ];
         });
+        if ($uc !== null) {
+            $this->eventos->emitir('pomodoro.uc_definida', ['conta_id' => $this->daConta->contaId()]);
+        }
+        return $resultado;
     }
 
     /** avaliar_vetores_dia, um elemento por vez. @return array{vetor: array<string, mixed>, auditoria_id: int} */

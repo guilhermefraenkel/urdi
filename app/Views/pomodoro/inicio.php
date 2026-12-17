@@ -14,7 +14,7 @@ $destinos = ['em_execucao' => 'agora', 'fechando' => 'agora', 'pausa' => 'agora'
 $secoes = [
     'skuld' => ['semana', 'dia', 'programar', 'backlog', 'roe', 'recorrentes'],
     'verdandi' => ['agora'],
-    'urd' => ['resumo'],
+    'urd' => ['resumo', 'relatorios'],
 ];
 ?>
 <h1 class="h3 mb-1"><?= $v->t('pomodoro.nome') ?></h1>

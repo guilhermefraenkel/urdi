@@ -60,6 +60,12 @@ final class Formatador
             ->format(DateTimeInterface::ATOM);
     }
 
+    /** Uma parte do todo (0,5) em porcentagem, sem casas decimais. */
+    public function porcentagem(float $parte): string
+    {
+        return (string) (new NumberFormatter($this->tradutor->locale(), NumberFormatter::PERCENT))->format($parte);
+    }
+
     public function numero(int|float $valor, ?int $casas = null): string
     {
         $formatador = new NumberFormatter($this->tradutor->locale(), NumberFormatter::DECIMAL);

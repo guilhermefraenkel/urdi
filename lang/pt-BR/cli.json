@@ -3,7 +3,7 @@
     "desconhecido": "Não conheço o comando \"{comando}\".",
     "ajuda": {
         "titulo": "{marca} · comandos (php bin/urdi <comando>):",
-        "migrar": "migrar [--criar-banco] [--banco=nome]   aplica os scripts SQL pendentes",
+        "migrar": "migrar [--criar-banco] [--banco=nome]   aplica os scripts SQL pendentes (no banco principal e no de métricas)",
         "migrar_situacao": "migrar:situacao                        mostra os scripts aplicados e os pendentes",
         "chave_gerar": "chave:gerar [--gravar]                 gera o APP_SECRET (e grava no .env, se estiver vazio)",
         "idioma_pseudo": "idioma:pseudo                          gera a pseudo-língua de teste (qps) a partir do pt-BR",
@@ -23,6 +23,7 @@
         "concluido": "{n, plural, one {# script aplicado} other {# scripts aplicados}} em {banco}."
     },
     "situacao": {
+        "banco": "{banco}:",
         "aplicado": "  [aplicado] {arquivo}",
         "pendente": "  [pendente] {arquivo}"
     },

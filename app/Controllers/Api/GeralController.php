@@ -8,10 +8,12 @@ use App\Services\Acesso\Convites;
 use App\Services\Esteira\Auditoria;
 use App\Services\Esteira\Busca;
 use App\Services\Esteira\Historico;
+use App\Services\Pomodoro\Movimentos;
 use App\Services\Preferencias;
 use App\Suporte\Banco\RelogioDaConta;
 use App\Suporte\Contexto;
 use App\Suporte\Erros\ErroDominio;
+use App\Suporte\Eventos\Eventos;
 use App\Suporte\Idioma\Tradutor;
 use Psr\Http\Message\ResponseInterface as Resposta;
 use Psr\Http\Message\ServerRequestInterface as Pedido;
@@ -28,6 +30,7 @@ final class GeralController extends ControladorApi
         private readonly Convites $convites,
         private readonly Contexto $contexto,
         private readonly RelogioDaConta $tempo,
+        private readonly Eventos $eventos,
         private readonly string $urlBase,
     ) {
         parent::__construct($tradutor);
@@ -62,6 +65,9 @@ final class GeralController extends ControladorApi
             throw new ErroDominio('requisicao_invalida', 422, [], ['campo' => 'auditoria_id']);
         }
         $resultado = $this->auditoria->desfazer($id);
+        if ($resultado['desfeita']['acao'] === Movimentos::ACAO) {
+            $this->eventos->emitir('pomodoro.desfazer', ['conta_id' => $this->contexto->contaId]);
+        }
         return $this->json($resposta, ['dados' => $resultado['desfeita'], 'auditoria_id' => $resultado['auditoria_id'], 'avisos' => []]);
     }
 
@@ -73,6 +79,12 @@ final class GeralController extends ControladorApi
     public function editarPreferencias(Pedido $pedido, Resposta $resposta): Resposta
     {
         return $this->gravacao($resposta, $this->preferencias->editar($this->corpo($pedido)), 'preferencias');
+    }
+
+    /** Escolhas de privacidade: só pelas telas, nunca por token. */
+    public function editarPrivacidade(Pedido $pedido, Resposta $resposta): Resposta
+    {
+        return $this->gravacao($resposta, $this->preferencias->editarPrivacidade($this->corpo($pedido)), 'privacidade');
     }
 
     // ---- só administrador, só pelas telas (convites nunca por token) ----

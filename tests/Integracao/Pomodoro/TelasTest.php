@@ -17,7 +17,8 @@ final class TelasTest extends CasoDeTesteBanco
 {
     use VerificaPseudoIdioma;
 
-    private const FIXAS = ['', '/semana', '/dia', '/programar', '/backlog', '/roe', '/recorrentes', '/agora', '/resumo', '/parametros'];
+    private const FIXAS = ['', '/semana', '/dia', '/programar', '/backlog', '/roe', '/recorrentes', '/agora', '/resumo', '/relatorios', '/relatorios?periodo=bloco',
+        '/relatorios?periodo=semana', '/relatorios?periodo=mes', '/parametros'];
 
     private int $conta;
     /** @var array{token: string, id: int} */
@@ -109,7 +110,7 @@ final class TelasTest extends CasoDeTesteBanco
         $this->gravar('/pausa/iniciar', [], 201);
         $olhar('', '/agora', '/semana', '/roe');
         $this->gravar('/pausa/encerrar');
-        $olhar('/agora', '/resumo');
+        $olhar('/agora', '/resumo', '/relatorios', '/relatorios?periodo=bloco', '/relatorios?periodo=semana', '/relatorios?periodo=mes');
 
         $this->gravar('/bloco/programar');
         $olhar('/programar', '/backlog');
@@ -130,7 +131,9 @@ final class TelasTest extends CasoDeTesteBanco
         $this->sessao = $this->abrirSessao($this->conta);
         $olhar('', '/semana', '/dia', '/resumo');
         $this->gravar('/semana/avaliar', ['desfecho' => 'mantida']);
-        $olhar('/semana');
+        $olhar('/semana', '/relatorios?periodo=semana&data=2026-12-14', '/relatorios?periodo=mes&data=2026-12-14');
+        $this->pdo->exec("UPDATE item SET ultima_movimentacao = '2026-10-01 12:00:00'");
+        $olhar('/relatorios');
         $this->assertNotSame([], $partes);
     }
 
@@ -323,6 +326,12 @@ final class TelasTest extends CasoDeTesteBanco
             'codigo.movimento' => ['nascer', 'mover', 'programar', 'marcar', 'desdobrar', 'concluir_mae', 'promover', 'desfazer'],
             'codigo.origem_registro' => ['tela', 'api', 'mcp', 'ia', 'importacao'],
             'pomodoro.historico' => [...$lugares, 'andou', 'nao_tocada', 'programada', 'fuga'],
+            'codigo.desfecho' => ['concluida', 'mantida', 'abandonada'],
+            'codigo.avaliacao' => ['atendi', 'parcial', 'nao_atendi'],
+            'pomodoro.relatorios.periodo' => ['bloco', 'dia', 'semana', 'mes'],
+            'pomodoro.relatorios.encerramento' => ['antes', 'no_tempo', 'estendido'],
+            'pomodoro.relatorios.semana' => ['sem_meta', 'em_curso', 'espera_desfecho'],
+            'pomodoro.relatorios.variacao' => ['menor', 'igual', 'maior'],
             'pomodoro.fechamento.encerrado' => ['antes', 'no_tempo', 'estendido'],
             'pomodoro.inicio' => ['em_execucao.titulo', 'fechando.titulo', 'pausa.titulo', 'semana.titulo', 'dia.titulo', 'programando.titulo', 'programar.titulo'],
             'pomodoro.conceito' => array_map(static fn (string $c) => substr($c, 9), array_filter($this->servico(Fichas::class)->chaves(), static fn (string $c) => str_starts_with($c, 'conceito.'))),

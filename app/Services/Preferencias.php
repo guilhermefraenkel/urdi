@@ -105,6 +105,35 @@ final class Preferencias
         return ['preferencias' => $this->paraApi(), 'auditoria_id' => $auditoriaId, 'avisos' => $auditoriaId === null ? [['codigo' => 'nada_mudou']] : []];
     }
 
+    /** @return array{ajudar_melhorar: bool} */
+    public function privacidade(): array
+    {
+        return ['ajudar_melhorar' => (bool) $this->obter()['ajudar_melhorar']];
+    }
+
+    /**
+     * "Ajudar a melhorar": desligada, nenhum evento de uso da pessoa é gravado.
+     * @param array<string, mixed> $dados
+     * @return array{privacidade: array{ajudar_melhorar: bool}, auditoria_id: int|null, avisos: list<array<string, mixed>>}
+     */
+    public function editarPrivacidade(array $dados): array
+    {
+        Validar::soCampos($dados, ['ajudar_melhorar']);
+        $novo = ['ajudar_melhorar' => Validar::booleano($dados['ajudar_melhorar'] ?? null, 'ajudar_melhorar')];
+        $auditoriaId = $this->transacao->executar(function () use ($novo): ?int {
+            $antes = $this->privacidade();
+            if ($antes === $novo) {
+                return null;
+            }
+            $this->daConta->atualizar('preferencia', [], [
+                'ajudar_melhorar' => $novo['ajudar_melhorar'] ? 1 : 0,
+                'atualizado_em' => Datas::paraBanco($this->relogio->agora()),
+            ]);
+            return $this->auditoria->registrar('preferencia', $this->daConta->contaId(), 'editar', $antes, $novo);
+        });
+        return ['privacidade' => $novo, 'auditoria_id' => $auditoriaId, 'avisos' => $auditoriaId === null ? [['codigo' => 'nada_mudou']] : []];
+    }
+
     /** @return array<string, mixed> */
     public function obter(): array
     {

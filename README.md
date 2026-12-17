@@ -89,9 +89,9 @@ php bin/urdi migrar --criar-banco
   ```
   Cada conta é recalculada uma vez por dia, depois das 03:00 do seu fuso. Se o comando não rodar, a primeira consulta do dia à fila recalcula.
 
-## Pomodoro (Fases 1 a 3 do módulo)
+## Pomodoro (completo, Fases 1 a 4 do módulo)
 
-As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/app/v1/pomodoro` (veja `docs/api.md`). As telas começam em `/pomodoro`. Os indicadores são a fase 4. Depois de atualizar o código, rode `php bin/urdi migrar` (migração 0007).
+As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/app/v1/pomodoro` (veja `docs/api.md`). As telas começam em `/pomodoro`. Depois de atualizar o código, rode `php bin/urdi migrar --criar-banco`: ele aplica a migração 0007 e cria o banco de métricas.
 
 - **Vetores**: {MS} por semana (segunda a domingo) com desfecho; UC e 3ATV por dia, com avaliação de cada elemento. O planejamento fecha as rotinas indicadas nos parâmetros, se estiverem na fila.
 - **Bloco**: programando → em execução → fechando → fechado. Só um bloco ou pausa em curso por vez. O tempo só avisa; um bloco esquecido aberto aceita a hora em que a pessoa parou. O encerramento (antes, no tempo, estendido) tem um minuto de folga.
@@ -102,10 +102,16 @@ As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/
 - **Telas** (`app/Views/pomodoro/`, `PomodoroController`): só leem. O que grava vai por `/app/v1/pomodoro`, enviado por `public/assets/js/formularios.js`: um `<form data-api="...">` vira pedido JSON, e o conteúdo da página é trocado no lugar. As opções do formulário estão no começo do arquivo.
 - **Cronômetro**: usa a hora do servidor e avisa uma vez (som, recado e, com permissão, notificação). Nunca encerra nada.
 
+- **Indicadores** (`Indicadores`, tela `/pomodoro/relatorios`): calculados na hora, nada é guardado. As regras de contagem estão no começo da classe. A semana conta no mês em que começa.
+
+### Métricas de uso (valem para a Urdi inteira)
+
+Ficam em outro banco (`METRICAS_DATABASE`, padrão `urdi_metricas`; scripts em `database/migrations_metricas/`), com um pseudônimo no lugar da conta. `RegistroDeUso` escuta os eventos e grava só os de `config/metricas.php`: nunca textos nem códigos de itens. Com "Ajudar a melhorar" desligada, só erros técnicos, sem pseudônimo. Se o banco não responder, o uso da Urdi segue normal e o aviso vai para `storage/logs`. `METRICAS_ATIVAS=false` desliga tudo. Anonimização aos 90 dias e painel são do módulo de métricas.
+
 ### Huginn e Bragi (valem para a Urdi inteira)
 
 - **Huginn · captura rápida**: botão flutuante em toda tela com conta aberta, ou Alt+Shift+H. `Urdi.huginn.enviar` é o ponto que a v3 pode trocar por um pedido à Urdi.
-- **Bragi · ajuda**: uma ficha por arquivo em `lang/{idioma}/ajuda/{chave}.md`. No cabeçalho: `chave`, `titulo`, `resumo`, `exemplo` (opcional) e `relacionadas`. O texto aceita parágrafos, listas com `- ` e `**negrito**`; `{marca}` e `{nome:huginn}` viram os nomes. **As 29 fichas atuais são provisórias, para revisão.**
+- **Bragi · ajuda**: uma ficha por arquivo em `lang/{idioma}/ajuda/{chave}.md`. No cabeçalho: `chave`, `titulo`, `resumo`, `exemplo` (opcional) e `relacionadas`. O texto aceita parágrafos, listas com `- ` e `**negrito**`; `{marca}` e `{nome:huginn}` viram os nomes. **As 35 fichas atuais são provisórias, para revisão.**
   - Numa tela nova: passe `ajuda` (a chave da ficha) e, na primeira visita, `dica` ao layout; o "i" de um conceito é `$v->conceito('fuga')`.
   - "Abrir no manual" e Ting já têm lugar no painel, escondidos até existirem (`app/Views/layouts/_captura.php`).
 
@@ -115,7 +121,7 @@ As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/
 php vendor/bin/phpunit
 ```
 
-Os testes de integração usam o banco `DB_TESTE_DATABASE` (`urdi_teste`, e `urdi_teste_migrador` para o teste do migrador), que é **apagado e recriado** a cada execução. Sem MySQL no ar, esses testes ficam de lado.
+Os testes de integração usam o banco `DB_TESTE_DATABASE` (`urdi_teste`, e `urdi_teste_migrador` para o teste do migrador) e `METRICAS_TESTE_DATABASE` (`urdi_metricas_teste`), que é **apagado e recriado** a cada execução. Sem MySQL no ar, esses testes ficam de lado.
 
 ## Decisões técnicas
 

@@ -7,6 +7,7 @@ namespace App\Suporte\Erros;
 use App\Suporte\Idioma\Tradutor;
 use App\Suporte\Log;
 use App\Suporte\Visao\Visao;
+use Closure;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -21,7 +22,7 @@ use Throwable;
 /**
  * Transforma qualquer erro numa resposta com código neutro e mensagem traduzida:
  * JSON na API ({"erro": {"codigo", "mensagem", "detalhes"}}) e página gentil nas telas.
- * Erros inesperados vão para storage/logs/erros-AAAA-MM.log.
+ * Erros inesperados vão para storage/logs/erros-AAAA-MM.log e, só com o tipo e o lugar, para as métricas.
  */
 final class ManipuladorErros
 {
@@ -31,6 +32,7 @@ final class ManipuladorErros
         private readonly Visao $visao,
         private readonly Log $log,
         private readonly bool $debug,
+        private readonly ?Closure $metricas = null,
     ) {
     }
 
@@ -54,6 +56,11 @@ final class ManipuladorErros
                 $erro->getLine(),
                 $erro->getTraceAsString(),
             ));
+            try {
+                ($this->metricas ?? static fn () => null)($erro);
+            } catch (Throwable) {
+                // O registro do erro já está no log; a métrica não pode virar outro erro.
+            }
         }
 
         try {

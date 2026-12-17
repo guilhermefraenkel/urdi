@@ -12,6 +12,7 @@ use App\Suporte\Banco\DaConta;
 use App\Suporte\Banco\RelogioDaConta;
 use App\Suporte\Banco\Transacao;
 use App\Suporte\Erros\ErroDominio;
+use App\Suporte\Eventos\Eventos;
 
 /**
  * As ações do Pomodoro: nascer, mudar de lugar, desdobrar, receber marca e desfazer.
@@ -35,6 +36,7 @@ final class Acoes
         private readonly BlocoAtual $atual,
         private readonly Vetores $vetores,
         private readonly Ligacoes $ligacoes,
+        private readonly Eventos $eventos,
     ) {
     }
 
@@ -66,12 +68,14 @@ final class Acoes
     public function capturar(mixed $texto): array
     {
         $texto = Validar::texto($texto, 'texto', 500, 'texto_obrigatorio');
-        return $this->fazer(function () use ($texto): array {
+        $resultado = $this->fazer(function () use ($texto): array {
             $bloco = $this->atual->aberto('em_execucao');
             return $bloco !== null
                 ? $this->nascer(['texto' => $texto, 'origem_inicial' => 'fuga'], 'bloco', [], $bloco, 'fuga')
                 : $this->nascer(['texto' => $texto, 'origem_inicial' => 'captura'], 'roe', [], null, null);
         });
+        $this->eventos->emitir('pomodoro.captura', ['conta_id' => $this->daConta->contaId(), 'dentro_do_bloco' => $resultado['acao']['lugar'] === 'bloco']);
+        return $resultado;
     }
 
     /**
@@ -146,7 +150,7 @@ final class Acoes
     public function triar(int $id, mixed $destino): array
     {
         $destino = Validar::opcao($destino, 'destino', self::DESTINOS);
-        return $this->fazer(function () use ($id, $destino): array {
+        $resultado = $this->fazer(function () use ($id, $destino): array {
             $acao = $this->aberta($id);
             if ($this->atual->aberto('programando') === null) {
                 throw new ErroDominio('sem_programacao', 409);
@@ -156,6 +160,10 @@ final class Acoes
             }
             return $this->moverPara($acao, $destino, null, true);
         });
+        if ($this->atual->pendentes() === []) {
+            $this->eventos->emitir('pomodoro.triagem_concluida', ['conta_id' => $this->daConta->contaId()]);
+        }
+        return $resultado;
     }
 
     // ---------------------------------------------------------------- desdobrar (regra 8a)
@@ -179,7 +187,7 @@ final class Acoes
                 isset($filha['vetores']) ? $this->vetores->validarLigacoes($filha['vetores']) : null,
             ];
         }
-        return $this->fazer(function () use ($id, $novas): array {
+        $resultado = $this->fazer(function () use ($id, $novas): array {
             $mae = $this->aberta($id);
             $bloco = $mae['lugar'] === 'bloco' ? $this->atual->aberto() : null;
             $linha = $bloco === null ? null : $this->atual->linhaAtiva((int) $bloco['id'], $id);
@@ -199,6 +207,8 @@ final class Acoes
             }
             return [$id, $auditoriaId];
         });
+        $this->eventos->emitir('pomodoro.acao_desdobrada', ['conta_id' => $this->daConta->contaId()]);
+        return $resultado;
     }
 
     /** Conclui a mãe, depois que a pessoa confirma a sugestão. O item já andou com as filhas. @return array<string, mixed> */
@@ -266,7 +276,9 @@ final class Acoes
     /** Desfaz o último movimento da ação (regra 23). @return array<string, mixed> */
     public function desfazer(int $id): array
     {
-        return $this->fazer(fn (): array => [$id, $this->movimentos->desfazerUltimo($id)]);
+        $resultado = $this->fazer(fn (): array => [$id, $this->movimentos->desfazerUltimo($id)]);
+        $this->eventos->emitir('pomodoro.desfazer', ['conta_id' => $this->daConta->contaId()]);
+        return $resultado;
     }
 
     // ---------------------------------------------------------------- ler

@@ -63,7 +63,8 @@ return static function (App $app, array $config): void {
 
         // Pomodoro: as telas só leem; o que grava vai por /app/v1/pomodoro
         foreach (['' => 'inicio', '/semana' => 'semana', '/dia' => 'dia', '/programar' => 'programar', '/backlog' => 'backlog',
-            '/roe' => 'roe', '/recorrentes' => 'recorrentes', '/agora' => 'agoraMesmo', '/resumo' => 'resumoDoDia', '/parametros' => 'parametros'] as $caminho => $metodo) {
+            '/roe' => 'roe', '/recorrentes' => 'recorrentes', '/agora' => 'agoraMesmo', '/resumo' => 'resumoDoDia', '/relatorios' => 'relatorios',
+            '/parametros' => 'parametros'] as $caminho => $metodo) {
             $conta->get('/pomodoro' . $caminho, [TelasDoPomodoro::class, $metodo]);
         }
         $conta->get('/pomodoro/acoes/{id:[0-9]+}', [TelasDoPomodoro::class, 'acao']);
@@ -154,6 +155,8 @@ return static function (App $app, array $config): void {
         $g->get('/pomodoro/dia', [PomodoroController::class, 'verDia']);
         $g->post('/pomodoro/dia', [PomodoroController::class, 'definirDia']);
         $g->get('/pomodoro/dia/resumo', [PomodoroController::class, 'resumoDoDia']);
+        $g->get('/pomodoro/indicadores', [PomodoroController::class, 'indicadores']);
+        $g->get('/pomodoro/indicadores/itens-parados', [PomodoroController::class, 'itensParados']);
         $g->post('/pomodoro/vetores/{id:[0-9]+}/avaliar', [PomodoroController::class, 'avaliarVetor']);
         $g->get('/pomodoro/blocos', [PomodoroController::class, 'listarBlocos']);
         $g->get('/pomodoro/blocos/{id:[0-9]+}', [PomodoroController::class, 'verBloco']);
@@ -208,6 +211,7 @@ return static function (App $app, array $config): void {
         $tela->get('/ajuda', [AjudaController::class, 'buscar']);
         $tela->get('/ajuda/{chave}', [AjudaController::class, 'ver']);
         $tela->post('/ajuda/{chave}/vista', [AjudaController::class, 'marcarVista']);
+        $tela->patch('/preferencias/privacidade', [GeralController::class, 'editarPrivacidade']);
         $tela->get('/admin/convites', [GeralController::class, 'listarConvites'])->add('papel.administrador');
         $tela->post('/admin/convites', [GeralController::class, 'criarConvite'])->add('papel.administrador');
     })->add(IdempotenciaMiddleware::class)->add(ExigeContaMiddleware::class);

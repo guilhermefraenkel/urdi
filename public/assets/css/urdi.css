@@ -204,3 +204,6 @@ body { padding-bottom: 5rem; } /* o botão da captura não cobre o fim da págin
 a .urdi-titulo { cursor: inherit; text-decoration: underline; }
 nav .urdi-titulo--both .urdi-titulo__sep, nav .urdi-titulo--both .urdi-titulo__sec { display: inline; font-size: inherit; }
 .urdi-acao__mudar > summary { display: inline-block; padding: .25rem 0; color: var(--bs-secondary-color); }
+
+.urdi-medidas th { font-weight: 400; }
+.urdi-medidas td { width: 50%; font-variant-numeric: tabular-nums; }

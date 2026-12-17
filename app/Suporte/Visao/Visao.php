@@ -141,6 +141,12 @@ final class Visao
         return sprintf('<data value="%s">%s</data>', $this->e((string) $valor), $this->e($this->formatador->numero($valor, $casas)));
     }
 
+    /** Uma parte do todo (0,5) em porcentagem, no formato da língua. */
+    public function porcentagem(float $parte): string
+    {
+        return sprintf('<data value="%s">%s</data>', $this->e((string) $parte), $this->e($this->formatador->porcentagem($parte)));
+    }
+
     /** O código de um item na notação escolhida pela pessoa; vazio quando ela prefere sem código. @param array<string, mixed> $item */
     public function codigo(array $item): string
     {

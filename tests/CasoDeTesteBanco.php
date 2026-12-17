@@ -6,6 +6,7 @@ namespace Tests;
 
 use App\Models\Contas;
 use App\Services\Acesso\Sessoes;
+use App\Services\Metricas\BancoDeMetricas;
 use App\Suporte\Banco\Conexao;
 use App\Suporte\Banco\Migrador;
 use App\Suporte\Correio\Correio;
@@ -30,22 +31,27 @@ abstract class CasoDeTesteBanco extends CasoDeTeste
     protected const NAVEGADOR_B = 'b0b1b2b3b4b5b6b7b8b9babbbcbdbebfb0b1b2b3b4b5b6b7b8b9babbbcbdbebf';
 
     private static ?PDO $conexao = null;
+    private static ?PDO $conexaoDeMetricas = null;
     private static ?string $indisponivel = null;
 
     protected PDO $pdo;
+    protected PDO $metricas;
     protected RelogioFixo $relogio;
     protected CorreioMemoria $correio;
 
     protected function setUp(): void
     {
         $this->pdo = self::conexao() ?? $this->markTestSkipped('MySQL indisponível: ' . self::$indisponivel);
-        $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-        foreach ($this->pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN) as $tabela) {
-            if ($tabela !== 'migracao_aplicada') {
-                $this->pdo->exec("TRUNCATE TABLE `{$tabela}`");
+        $this->metricas = self::$conexaoDeMetricas;
+        foreach ([$this->pdo, $this->metricas] as $pdo) {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+            foreach ($pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN) as $tabela) {
+                if ($tabela !== 'migracao_aplicada') {
+                    $pdo->exec("TRUNCATE TABLE `{$tabela}`");
+                }
             }
+            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
         }
-        $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
         $this->relogio = new RelogioFixo(self::AGORA);
         $this->correio = new CorreioMemoria();
     }
@@ -56,18 +62,23 @@ abstract class CasoDeTesteBanco extends CasoDeTeste
             return self::$conexao;
         }
         $config = \App\Aplicacao::configuracao();
-        $banco = $config['db']['banco_teste'];
         try {
-            $raiz = Conexao::criar($config['db'], '');
-            $raiz->exec("DROP DATABASE IF EXISTS `{$banco}`");
-            Conexao::criarBanco($config['db'], $banco);
-            $pdo = Conexao::criar($config['db'], $banco);
-            (new Migrador($pdo, $config['caminhos']['migracoes']))->aplicarPendentes();
-            return self::$conexao = $pdo;
+            self::$conexaoDeMetricas = self::recriar($config['metricas'], $config['caminhos']['migracoes_metricas']);
+            return self::$conexao = self::recriar($config['db'], $config['caminhos']['migracoes']);
         } catch (Throwable $erro) {
             self::$indisponivel = $erro->getMessage();
             return null;
         }
+    }
+
+    /** @param array<string, mixed> $db */
+    private static function recriar(array $db, string $migracoes): PDO
+    {
+        Conexao::criar($db, '')->exec("DROP DATABASE IF EXISTS `{$db['banco_teste']}`");
+        Conexao::criarBanco($db, $db['banco_teste']);
+        $pdo = Conexao::criar($db, $db['banco_teste']);
+        (new Migrador($pdo, $migracoes))->aplicarPendentes();
+        return $pdo;
     }
 
     /** @param array<string, mixed> $sobrepor */
@@ -75,6 +86,7 @@ abstract class CasoDeTesteBanco extends CasoDeTeste
     {
         return parent::app($sobrepor, $definicoes + [
             PDO::class => $this->pdo,
+            BancoDeMetricas::class => new BancoDeMetricas(['ativas' => true], $this->metricas),
             Relogio::class => $this->relogio,
             Correio::class => $this->correio,
         ]);

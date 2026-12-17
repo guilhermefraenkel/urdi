@@ -12,6 +12,7 @@ use App\Suporte\Banco\Datas;
 use App\Suporte\Banco\RelogioDaConta;
 use App\Suporte\Banco\Transacao;
 use App\Suporte\Erros\ErroDominio;
+use App\Suporte\Eventos\Eventos;
 
 /**
  * O bloco (regras 5 a 10 e 14 a 16): programando → em_execucao → fechando → fechado.
@@ -30,6 +31,7 @@ final class Blocos
         private readonly BlocoAtual $atual,
         private readonly Acoes $acoes,
         private readonly Movimentos $movimentos,
+        private readonly Eventos $eventos,
     ) {
     }
 
@@ -70,7 +72,7 @@ final class Blocos
     /** iniciar_bloco: exige a triagem feita. Sem limite de ações, nem mínimo. @return array{bloco: array<string, mixed>, auditoria_id: int} */
     public function iniciar(): array
     {
-        return $this->transacao->executar(function (): array {
+        $resultado = $this->transacao->executar(function (): array {
             $this->atual->travar();
             $bloco = $this->atual->aberto();
             if ($bloco === null || $bloco['estado'] !== 'programando') {
@@ -93,6 +95,8 @@ final class Blocos
                 'fim_previsto' => $this->cronometro->maisMinutos($minutos),
             ]);
         });
+        $this->eventos->emitir('pomodoro.bloco_iniciado', ['conta_id' => $this->daConta->contaId()]);
+        return $resultado;
     }
 
     /** estender_bloco: mais alguns minutos, a contar do fim previsto ou de agora. @return array{bloco: array<string, mixed>, auditoria_id: int} */
@@ -112,7 +116,7 @@ final class Blocos
      */
     public function encerrar(mixed $fim = null): array
     {
-        return $this->transacao->executar(function () use ($fim): array {
+        $resultado = $this->transacao->executar(function () use ($fim): array {
             $bloco = $this->emExecucao();
             $momento = $this->cronometro->fim((string) $bloco['inicio'], $fim);
             return $this->mudar((int) $bloco['id'], 'encerrar', [
@@ -121,6 +125,8 @@ final class Blocos
                 'encerramento' => Cronometro::encerramento(Datas::doBanco((string) $bloco['inicio']), $momento, (int) $bloco['minutos_previstos']),
             ]);
         });
+        $this->eventos->emitir('pomodoro.bloco_encerrado', ['conta_id' => $this->daConta->contaId(), 'encerramento' => $resultado['bloco']['encerramento']]);
+        return $resultado;
     }
 
     /**
