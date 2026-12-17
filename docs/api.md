@@ -192,7 +192,7 @@ Toda mudança numa tarefa, inclusive nos passos, grava `atualizada_em` e movimen
 | GET | `/prioridade/previa` | os 5 primeiros de cada fila com a configuração proposta (parâmetros na URL: `perfil` e/ou ajustes), ao lado dos atuais; **não grava** |
 | PATCH | `/prioridade` | `perfil` e/ou ajustes; grava o histórico, recalcula todas as notas e avisa `fila_reorganizada` |
 | GET, POST | `/rotinas` | listar (filtros `status`, `ac`, `area`, `na_fila`) e criar (veja abaixo) |
-| GET, PATCH | `/rotinas/{codigo}` | ver e editar (`nome`, `prioridade`, `complexidade`, `frequencia_tipo`, `frequencia_parametro`, `proxima_realizacao`) |
+| GET, PATCH | `/rotinas/{codigo}` | ver e editar (`nome`, `prioridade`, `complexidade`, `frequencia_tipo`, `frequencia_parametro`, `frequencia_antecedencia_dias`, `proxima_realizacao`) |
 | POST | `/rotinas/{codigo}/fechar` | `status` (`feito`, `feito_parcialmente`, `abandonado`), `passos` (ids feitos; sem a lista, valem os marcados) e `observacao` |
 | POST | `/rotinas/{codigo}/aceitar-oferta` | só nas fixas com a oferta de pé: fecha como abandonado e segue |
 | POST | `/rotinas/{codigo}/status` | `ativa`, `pausada`, `encerrada`; ao retomar com a data no passado, `decisao_recalcular` = `recalcular` ou `manter` |
@@ -211,6 +211,7 @@ Toda mudança numa tarefa, inclusive nos passos, grava `atualizada_em` e movimen
 
 **Criar rotina:**
 - `ac`, `nome`, `frequencia_tipo` e `frequencia_parametro`.
+- `frequencia_antecedencia_dias` (v1.1): só nos tipos "antes do dia"; 7 se não vier.
 - `prioridade` e `complexidade`: 1 se não vierem, com o aviso `padrao_aplicado`.
 - `proxima_realizacao` (opcional): `AAAA-MM-DD` (00:00 local) ou `AAAA-MM-DDTHH:MM`. Sem ela, o primeiro agendamento sai da regra da frequência, a partir de agora:
   - escorregadias: como num fechamento (diária: amanhã à 00:00);
@@ -225,12 +226,16 @@ Toda mudança numa tarefa, inclusive nos passos, grava `atualizada_em` e movimen
 | `diaria`, `semanal`, `quinzenal`, `mensal`, `bimestral`, `trimestral`, `semestral`, `anual` | — |
 | `diaria_na_hora`, `diaria_antes_da_hora` | `HH:MM` |
 | `semanal_no_dia`, `semanal_antes_do_dia` | `seg`, `ter`, `qua`, `qui`, `sex`, `sab`, `dom` |
+| `mensal_no_dia`, `mensal_antes_do_dia` (v1.1) | dia do mês, de 1 a 31; se o mês não tiver esse dia, vale o último |
+
+**Antecedência** (v1.1): quantos dias antes do dia-limite a rotina entra na fila, à 00:00. Vai de 1 a 7 em `semanal_antes_do_dia` e de 1 a 28 em `mensal_antes_do_dia`; o padrão é 7. Só muda a entrada na fila: a `proxima_realizacao` continua sendo o dia-limite. Ao trocar de tipo sem informar a antecedência, a atual fica se couber no tipo novo; senão, vale 7.
 
 **O que a rotina traz:**
 - `na_fila`.
 - `sinal`: nas escorregadias que estão na fila desde um dia anterior, por exemplo "Na fila desde 14/12/2026. Quer fazer agora?".
 - `oferta`: nas fixas, quando o agendamento seguinte já entraria na fila.
 - `frequencia.descricao`: a frequência em palavras.
+- `frequencia.antecedencia_dias`: `null` nos tipos sem antecedência.
 - `passos` e `andamento_passos`.
 
 **Mudar a frequência** mantém o agendamento aberto e recalcula o "entra na fila em".
@@ -266,6 +271,8 @@ Assim, cada conta é recalculada uma vez por dia, na madrugada do seu fuso.
 |---|---|---|
 | `rotina_sem_ac` | 422 | rotina sem AC, ou com um item que não é AC |
 | `frequencia_parametro` | 422 | parâmetro que não combina com o tipo de frequência |
+| `frequencia_antecedencia` | 422 | antecedência fora dos limites do tipo (v1.1) |
+| `antecedencia_sem_uso` | 422 | antecedência num tipo que não é "antes do dia" (v1.1) |
 | `rotina_nao_ativa` | 422 | fechar uma rotina pausada ou encerrada |
 | `passo_nao_encontrado` | 404 | passo de outra rotina no fechamento |
 | `sem_oferta_de_abandono` | 409 | aceitar uma oferta que não está de pé |

@@ -11,7 +11,7 @@ use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** Critério 12: as 13 frequências, com datas fixas, no fuso da pessoa. */
+/** Critério 12: as 15 frequências, com datas fixas, no fuso da pessoa. */
 final class FrequenciasTest extends TestCase
 {
     private static function em(string $momento): DateTimeImmutable
@@ -73,6 +73,63 @@ final class FrequenciasTest extends TestCase
         ];
     }
 
+    /** @return array<string, array{0: string, 1: string, 2: string, 3: string}> */
+    public static function mensaisFixas(): array
+    {
+        // dia X, agendamento fechado, agora, próxima
+        return [
+            'dia 6, fechado no dia' => ['6', '2027-01-06 00:00', '2027-01-06 10:00', '2027-02-06 00:00'],
+            'dia 6, fechado antes do dia' => ['6', '2027-01-06 00:00', '2027-01-02 10:00', '2027-02-06 00:00'],
+            'dia 6, fechado meses depois' => ['6', '2026-10-06 00:00', '2026-12-14 09:00', '2027-01-06 00:00'],
+            'dia 20, ainda neste mês' => ['20', '2026-11-20 00:00', '2026-12-14 09:00', '2026-12-20 00:00'],
+            'dia 31 vira 28/02' => ['31', '2027-01-31 00:00', '2027-01-31 10:00', '2027-02-28 00:00'],
+            'dia 31 no bissexto vira 29/02' => ['31', '2028-01-31 00:00', '2028-01-31 10:00', '2028-02-29 00:00'],
+            'depois de 28/02 volta ao 31' => ['31', '2027-02-28 00:00', '2027-02-28 10:00', '2027-03-31 00:00'],
+            'dia 31 vira 30/04' => ['31', '2027-03-31 00:00', '2027-04-02 10:00', '2027-04-30 00:00'],
+            'virada do ano' => ['10', '2026-12-10 00:00', '2026-12-10 10:00', '2027-01-10 00:00'],
+        ];
+    }
+
+    #[DataProvider('mensaisFixas')]
+    public function testMensaisFixas(string $dia, string $agendamento, string $agora, string $proxima): void
+    {
+        foreach (['mensal_no_dia', 'mensal_antes_do_dia'] as $tipo) {
+            $this->assertFalse(Frequencias::escorregadia($tipo));
+            $this->assertSame($proxima, self::f(Frequencias::proxima($tipo, $dia, self::em($agendamento), self::em($agora))));
+        }
+        $this->assertSame($proxima, self::f(Frequencias::entraNaFila('mensal_no_dia', self::em($proxima))));
+    }
+
+    public function testAntecedencia(): void
+    {
+        $this->assertSame('2027-01-03 00:00', self::f(Frequencias::entraNaFila('mensal_antes_do_dia', self::em('2027-01-10 00:00'), 7)));
+        $this->assertSame('2026-12-27 00:00', self::f(Frequencias::entraNaFila('mensal_antes_do_dia', self::em('2027-01-10 00:00'), 14)));
+        $this->assertSame('2026-12-16 00:00', self::f(Frequencias::entraNaFila('semanal_antes_do_dia', self::em('2026-12-18 00:00'), 2)));
+        $this->assertSame('2026-12-18 00:00', self::f(Frequencias::entraNaFila('semanal_no_dia', self::em('2026-12-18 00:00'), 2)));
+        $this->assertSame('2026-12-23 00:00', self::f(Frequencias::ofertaEm('semanal_antes_do_dia', 'sex', self::em('2026-12-18 00:00'), 2)));
+        $this->assertSame('2027-02-06 00:00', self::f(Frequencias::ofertaEm('mensal_no_dia', '6', self::em('2027-01-06 00:00'))));
+        // No teto, o seguinte nunca entra na fila antes do dia-limite do anterior.
+        foreach (range(1, 31) as $dia) {
+            $limite = Frequencias::primeira('mensal_antes_do_dia', (string) $dia, self::em('2026-12-31 12:00'));
+            for ($i = 0; $i < 24; $i++) {
+                $this->assertGreaterThanOrEqual($limite, Frequencias::ofertaEm('mensal_antes_do_dia', (string) $dia, $limite, 28));
+                $limite = Frequencias::proxima('mensal_antes_do_dia', (string) $dia, $limite, $limite);
+            }
+        }
+
+        $this->assertSame(7, Frequencias::validarAntecedencia('mensal_antes_do_dia', null));
+        $this->assertSame(28, Frequencias::validarAntecedencia('mensal_antes_do_dia', '28'));
+        $this->assertNull(Frequencias::validarAntecedencia('mensal_no_dia', null));
+        foreach ([['semanal_antes_do_dia', 8], ['semanal_antes_do_dia', 0], ['mensal_antes_do_dia', 29], ['mensal_antes_do_dia', 2.5], ['mensal_antes_do_dia', 'sete'], ['mensal_antes_do_dia', true], ['mensal_no_dia', 7]] as [$tipo, $dias]) {
+            try {
+                Frequencias::validarAntecedencia($tipo, $dias);
+                $this->fail($tipo . ' ' . var_export($dias, true));
+            } catch (ErroDominio $erro) {
+                $this->assertSame($tipo === 'mensal_no_dia' ? 'antecedencia_sem_uso' : 'frequencia_antecedencia', $erro->codigo);
+            }
+        }
+    }
+
     #[DataProvider('fixas')]
     public function testFixasSeguemOCalendario(string $tipo, string $parametro, string $agendamento, string $agora, string $proxima, string $entra): void
     {
@@ -105,8 +162,8 @@ final class FrequenciasTest extends TestCase
         $this->assertSame(['diaria_na_hora', '07:05'], Frequencias::validar('diaria_na_hora', '7:05'));
         $this->assertSame(['semanal_no_dia', 'sab'], Frequencias::validar('semanal_no_dia', 'SAB'));
         $this->assertSame(['mensal', null], Frequencias::validar('mensal', null));
-        $this->assertCount(13, Frequencias::TIPOS);
-        foreach ([['a_cada_x_horas', null], ['a_cada_x_horas', '0'], ['diaria_na_hora', '25:00'], ['semanal_no_dia', 'segunda'], ['diaria', '3']] as [$tipo, $parametro]) {
+        $this->assertCount(15, Frequencias::TIPOS);
+        foreach ([['a_cada_x_horas', null], ['a_cada_x_horas', '0'], ['diaria_na_hora', '25:00'], ['semanal_no_dia', 'segunda'], ['diaria', '3'], ['mensal_no_dia', null], ['mensal_no_dia', '0'], ['mensal_antes_do_dia', '32'], ['mensal_no_dia', 'seg']] as [$tipo, $parametro]) {
             try {
                 Frequencias::validar($tipo, $parametro);
                 $this->fail("{$tipo} {$parametro}");

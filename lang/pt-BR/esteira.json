@@ -74,8 +74,11 @@
         "diaria_na_hora": "diariamente às {hora}",
         "diaria_antes_da_hora": "diariamente antes das {hora}",
         "semanal_no_dia": "semanalmente, {dia}",
-        "semanal_antes_do_dia": "semanalmente, antes de {dia}"
+        "semanal_antes_do_dia": "semanalmente, antes de {dia}",
+        "mensal_no_dia": "mensalmente, no dia {dia}",
+        "mensal_antes_do_dia": "mensalmente, antes do dia {dia}"
     },
+    "antecedencia": "{frequencia} (na fila {dias, plural, one {# dia} other {# dias}} antes)",
     "dia_semana": {
         "seg": "segunda",
         "ter": "terça",

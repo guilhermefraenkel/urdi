@@ -104,6 +104,52 @@ final class RotinasTest extends CasoDeTesteBanco
         $this->assertSame('2027-02-28T00:00:00-03:00', $this->chamar('POST', '/rotinas/AR1-AC1-R1/fechar', ['status' => 'feito'])['proxima_realizacao']);
     }
 
+    public function testMensaisFixasEAntecedencia(): void
+    {
+        $contas = $this->chamar('POST', '/rotinas', ['ac' => 'AR1-AC1', 'nome' => 'Pagar contas', 'frequencia_tipo' => 'mensal_no_dia', 'frequencia_parametro' => 6], 201)['dados'];
+        $this->assertSame('2027-01-06T00:00:00-03:00', $contas['proxima_realizacao']);
+        $this->assertSame($contas['proxima_realizacao'], $contas['entra_na_fila_em']);
+        $this->assertSame(['mensalmente, no dia 6', '6', null], [$contas['frequencia']['descricao'], $contas['frequencia']['parametro'], $contas['frequencia']['antecedencia_dias']]);
+
+        $criada = $this->chamar('POST', '/rotinas', ['ac' => 'AR1-AC1', 'nome' => 'Enviar notas', 'frequencia_tipo' => 'mensal_antes_do_dia', 'frequencia_parametro' => '10'], 201)['dados'];
+        $this->assertSame(7, $criada['frequencia']['antecedencia_dias'], 'Padrão');
+        $this->assertSame(['2027-01-10T00:00:00-03:00', '2027-01-03T00:00:00-03:00'], [$criada['proxima_realizacao'], $criada['entra_na_fila_em']]);
+
+        // Só a antecedência: o agendamento aberto e o dia ficam.
+        $editada = $this->chamar('PATCH', '/rotinas/AR1-AC1-R2', ['frequencia_antecedencia_dias' => 1])['dados'];
+        $this->assertSame(['10', 1, 'mensalmente, antes do dia 10 (na fila 1 dia antes)'], [$editada['frequencia']['parametro'], $editada['frequencia']['antecedencia_dias'], $editada['frequencia']['descricao']]);
+        $this->assertSame(['2027-01-10T00:00:00-03:00', '2027-01-09T00:00:00-03:00'], [$editada['proxima_realizacao'], $editada['entra_na_fila_em']]);
+        $this->chamar('PATCH', '/rotinas/AR1-AC1-R2', ['frequencia_antecedencia_dias' => 14]);
+
+        // Entra na fila 14 dias antes; a oferta vem quando o agendamento seguinte entraria na fila.
+        $this->relogio->definir('2026-12-27 02:59:00');
+        $this->assertFalse($this->rotina('AR1-AC1-R2')['na_fila']);
+        $this->relogio->definir('2026-12-27 03:00:00');
+        $this->assertTrue($this->rotina('AR1-AC1-R2')['na_fila']);
+        $this->relogio->definir('2027-01-27 02:59:00');
+        $this->assertNull($this->rotina('AR1-AC1-R2')['oferta']);
+        $this->relogio->definir('2027-01-27 03:00:00');
+        $this->assertSame('oferta_abandono', $this->rotina('AR1-AC1-R2')['oferta']['codigo']);
+        $fechada = $this->chamar('POST', '/rotinas/AR1-AC1-R2/aceitar-oferta')['dados'];
+        $this->assertSame(['2027-02-10T00:00:00-03:00', '2027-01-27T00:00:00-03:00'], [$fechada['proxima_realizacao'], $fechada['entra_na_fila_em']], 'O fechamento respeita a antecedência');
+
+        // Retomar recalculando também a respeita.
+        $this->chamar('POST', '/rotinas/AR1-AC1-R2/status', ['status' => 'pausada']);
+        $this->relogio->definir('2027-03-15 12:00:00');
+        $retomada = $this->chamar('POST', '/rotinas/AR1-AC1-R2/status', ['status' => 'ativa', 'decisao_recalcular' => 'recalcular'])['dados'];
+        $this->assertSame(['2027-04-10T00:00:00-03:00', '2027-03-27T00:00:00-03:00'], [$retomada['proxima_realizacao'], $retomada['entra_na_fila_em']]);
+
+        // Mudar o tipo: 14 não cabe na semanal (vale o padrão) e some nos tipos sem antecedência.
+        $semanal = $this->chamar('PATCH', '/rotinas/AR1-AC1-R2', ['frequencia_tipo' => 'semanal_antes_do_dia', 'frequencia_parametro' => 'sex'])['dados'];
+        $this->assertSame(7, $semanal['frequencia']['antecedencia_dias']);
+        $this->assertNull($this->chamar('PATCH', '/rotinas/AR1-AC1-R2', ['frequencia_tipo' => 'diaria'])['dados']['frequencia']['antecedencia_dias']);
+
+        $base = ['ac' => 'AR1-AC1', 'nome' => 'X', 'frequencia_tipo' => 'semanal_antes_do_dia', 'frequencia_parametro' => 'sex'];
+        $this->assertSame('frequencia_antecedencia', $this->erro($this->apiJson('POST', '/rotinas', $this->token, ['frequencia_antecedencia_dias' => 8] + $base), 422));
+        $this->assertSame('antecedencia_sem_uso', $this->erro($this->apiJson('POST', '/rotinas', $this->token, ['frequencia_tipo' => 'semanal_no_dia', 'frequencia_antecedencia_dias' => 3] + $base), 422));
+        $this->assertSame('frequencia_parametro', $this->erro($this->apiJson('POST', '/rotinas', $this->token, ['frequencia_tipo' => 'mensal_no_dia', 'frequencia_parametro' => '32'] + $base), 422));
+    }
+
     public function testEscorregadiaPendenteComEsperaESinalGentil(): void
     {
         $this->chamar('POST', '/rotinas', ['ac' => 'AR1-AC1', 'nome' => 'Faxina', 'frequencia_tipo' => 'semanal', 'prioridade' => 2, 'complexidade' => 2, 'proxima_realizacao' => '2026-12-14'], 201);
@@ -197,7 +243,7 @@ final class RotinasTest extends CasoDeTesteBanco
 
         $editada = $this->chamar('PATCH', '/rotinas/AR1-AC1-R1', ['nome' => 'Arrumar o quarto', 'frequencia_tipo' => 'semanal_antes_do_dia', 'frequencia_parametro' => 'sex', 'proxima_realizacao' => '2026-12-18']);
         $this->assertSame('2026-12-11T00:00:00-03:00', $editada['dados']['entra_na_fila_em'], 'Antes do dia: entra 7 dias antes');
-        $this->assertSame('semanalmente, antes de sexta', $editada['dados']['frequencia']['descricao']);
+        $this->assertSame('semanalmente, antes de sexta (na fila 7 dias antes)', $editada['dados']['frequencia']['descricao']);
 
         $historico = $this->chamar('GET', '/rotinas/AR1-AC1-R1/historico');
         $this->assertContains('reordenar_passos', array_column($historico['dados']['mudancas'], 'acao'));

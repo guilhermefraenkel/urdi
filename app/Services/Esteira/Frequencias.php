@@ -8,7 +8,7 @@ use App\Suporte\Erros\ErroDominio;
 use DateTimeImmutable;
 
 /**
- * As 13 frequências das rotinas (regras 29 a 35a). Funções puras: recebem e devolvem
+ * As 15 frequências das rotinas (regras 29 a 35a; as mensais fixas e a antecedência são da v1.1). Funções puras: recebem e devolvem
  * momentos no fuso da pessoa (quem chama converte de e para UTC).
  *
  * - Escorregadias: a próxima conta a partir do fechamento (agora).
@@ -18,11 +18,15 @@ use DateTimeImmutable;
 final class Frequencias
 {
     public const ESCORREGADIAS = ['a_cada_x_horas', 'diaria', 'semanal', 'quinzenal', 'mensal', 'bimestral', 'trimestral', 'semestral', 'anual'];
-    public const FIXAS = ['diaria_na_hora', 'diaria_antes_da_hora', 'semanal_no_dia', 'semanal_antes_do_dia'];
+    public const FIXAS = ['diaria_na_hora', 'diaria_antes_da_hora', 'semanal_no_dia', 'semanal_antes_do_dia', 'mensal_no_dia', 'mensal_antes_do_dia'];
     public const TIPOS = [...self::ESCORREGADIAS, ...self::FIXAS];
 
     /** Dias da semana como códigos neutros, na numeração ISO (segunda = 1). */
     public const DIAS_SEMANA = ['seg' => 1, 'ter' => 2, 'qua' => 3, 'qui' => 4, 'sex' => 5, 'sab' => 6, 'dom' => 7];
+
+    /** Tipos "antes do dia X": a antecedência máxima, em dias, com que entram na fila. */
+    public const ANTECEDENCIA_MAXIMA = ['semanal_antes_do_dia' => 7, 'mensal_antes_do_dia' => 28];
+    public const ANTECEDENCIA_PADRAO = 7;
 
     private const MESES = ['mensal' => 1, 'bimestral' => 2, 'trimestral' => 3, 'semestral' => 6, 'anual' => 12];
     private const DIAS = ['semanal' => 7, 'quinzenal' => 14];
@@ -60,12 +64,40 @@ final class Frequencias
                     throw $erro();
                 }
                 return [$tipo, $parametro];
+            case 'mensal_no_dia':
+            case 'mensal_antes_do_dia':
+                if ($parametro === null || !preg_match('/^\d{1,2}$/', $parametro) || (int) $parametro < 1 || (int) $parametro > 31) {
+                    throw $erro();
+                }
+                return [$tipo, (string) (int) $parametro];
             default:
                 if ($parametro !== null && $parametro !== '') {
                     throw $erro();
                 }
                 return [$tipo, null];
         }
+    }
+
+    /**
+     * A antecedência dos tipos "antes do dia X" (sem valor, o padrão); null nos outros tipos.
+     */
+    public static function validarAntecedencia(string $tipo, mixed $dias): ?int
+    {
+        $maximo = self::ANTECEDENCIA_MAXIMA[$tipo] ?? null;
+        $vazio = $dias === null || $dias === '';
+        if ($maximo === null) {
+            if (!$vazio) {
+                throw new ErroDominio('antecedencia_sem_uso', 422, [], ['campo' => 'frequencia_antecedencia_dias', 'tipo' => $tipo]);
+            }
+            return null;
+        }
+        if ($vazio) {
+            return self::ANTECEDENCIA_PADRAO;
+        }
+        if ((!is_int($dias) && !is_string($dias)) || !preg_match('/^\d{1,2}$/', (string) $dias) || (int) $dias < 1 || (int) $dias > $maximo) {
+            throw new ErroDominio('frequencia_antecedencia', 422, ['maximo' => $maximo], ['campo' => 'frequencia_antecedencia_dias', 'minimo' => 1, 'maximo' => $maximo]);
+        }
+        return (int) $dias;
     }
 
     /**
@@ -96,12 +128,12 @@ final class Frequencias
         return self::proxima($tipo, $parametro, null, $agora);
     }
 
-    /** "Entra na fila em" (regra 32). */
-    public static function entraNaFila(string $tipo, DateTimeImmutable $proxima): DateTimeImmutable
+    /** "Entra na fila em" (regra 32). A antecedência só conta nos tipos "antes do dia X". */
+    public static function entraNaFila(string $tipo, DateTimeImmutable $proxima, ?int $antecedencia = null): DateTimeImmutable
     {
         return match ($tipo) {
             'a_cada_x_horas' => $proxima,
-            'semanal_antes_do_dia' => $proxima->setTime(0, 0)->modify('-7 days'),
+            'semanal_antes_do_dia', 'mensal_antes_do_dia' => $proxima->setTime(0, 0)->modify('-' . ($antecedencia ?? self::ANTECEDENCIA_PADRAO) . ' days'),
             default => $proxima->setTime(0, 0),
         };
     }
@@ -110,12 +142,12 @@ final class Frequencias
      * Fixas (regra 35a): o momento em que o agendamento seguinte entraria na fila. Passado
      * esse momento com o agendamento ainda aberto, a rotina traz a oferta de abandono.
      */
-    public static function ofertaEm(string $tipo, ?string $parametro, DateTimeImmutable $agendamento): ?DateTimeImmutable
+    public static function ofertaEm(string $tipo, ?string $parametro, DateTimeImmutable $agendamento, ?int $antecedencia = null): ?DateTimeImmutable
     {
         if (self::escorregadia($tipo)) {
             return null;
         }
-        return self::entraNaFila($tipo, self::proximoPonto($tipo, (string) $parametro, $agendamento));
+        return self::entraNaFila($tipo, self::proximoPonto($tipo, (string) $parametro, $agendamento), $antecedencia);
     }
 
     /** O próximo ponto do calendário estritamente depois de $base. */
@@ -126,11 +158,21 @@ final class Frequencias
             $candidato = $base->setTime($hora, $minuto);
             return $candidato > $base ? $candidato : $candidato->modify('+1 day')->setTime($hora, $minuto);
         }
+        if ($tipo === 'mensal_no_dia' || $tipo === 'mensal_antes_do_dia') {
+            $candidato = self::diaDoMes($base, (int) $parametro);
+            return $candidato > $base ? $candidato : self::diaDoMes(self::somarMeses($base, 1), (int) $parametro);
+        }
         $dia = self::DIAS_SEMANA[$parametro];
         $candidato = $base->setTime(0, 0);
         $diferenca = ($dia - (int) $candidato->format('N') + 7) % 7;
         $candidato = $candidato->modify("+{$diferenca} days");
         return $candidato > $base ? $candidato : $candidato->modify('+7 days');
+    }
+
+    /** O dia X no mês da data, à 00:00; sem esse dia no mês, o último dia. */
+    private static function diaDoMes(DateTimeImmutable $data, int $dia): DateTimeImmutable
+    {
+        return $data->setDate((int) $data->format('Y'), (int) $data->format('n'), min($dia, (int) $data->format('t')))->setTime(0, 0);
     }
 
     /** Soma meses mantendo o dia; sem esse dia no mês de destino, o último dia do mês. */

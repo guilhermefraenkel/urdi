@@ -82,7 +82,7 @@ php bin/urdi migrar --criar-banco
 
 - **Nota**: a fórmula da planilha (perfil Equilíbrio), com os perfis prontos e o ajuste fino em `/prioridade`. A prévia não grava; a mudança grava o histórico e recalcula tudo.
 - **Filas**: ACs, PRJs e tarefas (rotinas na fila primeiro), com fila curta, modo foco (`/fila/proximo`) e "adiar" até o fim do dia.
-- **Rotinas (Orvalho)**: as 13 frequências, o fechamento com histórico, a oferta de abandono nas fixas e o fator de espera nas escorregadias.
+- **Rotinas (Orvalho)**: as 15 frequências (a v1.1 trouxe "mensalmente no dia X", "mensalmente antes do dia X" e a antecedência por rotina), o fechamento com histórico, a oferta de abandono nas fixas e o fator de espera nas escorregadias.
 - **Recálculo diário**: coloque no cron (ou no agendador de tarefas da hospedagem), de hora em hora:
   ```
   php bin/urdi nota:recalcular-diario
