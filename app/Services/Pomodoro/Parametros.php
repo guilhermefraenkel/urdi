@@ -19,7 +19,7 @@ use App\Suporte\Banco\Transacao;
 final class Parametros
 {
     public const PADRAO = ['x_execucao_min' => 25, 'y_pausa_min' => 5, 'z_descanso_min' => 15, 'n_blocos_ate_descanso' => 4];
-    private const FAIXAS = [
+    public const FAIXAS = [
         'x_execucao_min' => [1, 180],
         'y_pausa_min' => [1, 60],
         'z_descanso_min' => [1, 180],

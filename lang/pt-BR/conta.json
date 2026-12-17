@@ -53,5 +53,7 @@
         "col_validade": "Vale até",
         "col_situacao": "Situação",
         "por_link": "por link"
-    }
+    },
+    "pomodoro": "Blocos de foco com pausas: planeje, faça uma coisa por vez e veja o que andou.",
+    "abrir_pomodoro": "Abrir o Pomodoro"
 }

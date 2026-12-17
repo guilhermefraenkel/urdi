@@ -13,5 +13,69 @@
         "aberto": "aguardando",
         "usado": "aceito",
         "vencido": "passou do prazo"
+    },
+    "notacao_codigo": {
+        "fragmentado": "De onde vem (AR4-PRJ4)",
+        "unico": "Número único (#1234)",
+        "nenhum": "Sem código"
+    },
+    "modo_escuro": {
+        "sistema": "Como no aparelho",
+        "claro": "Claro",
+        "escuro": "Escuro"
+    },
+    "energia": {
+        "baixa": "Baixa",
+        "media": "Média",
+        "alta": "Alta"
+    },
+    "lugar": {
+        "bloco": "No bloco",
+        "backlog_dia": "Backlog do dia",
+        "roe": "ROE",
+        "concluida": "Concluída",
+        "descartada": "Descartada",
+        "promovida": "Promovida para a esteira",
+        "desdobrada": "Desdobrada em partes"
+    },
+    "origem_inicial": {
+        "programada": "Programada num bloco",
+        "fuga": "Fuga durante um bloco",
+        "recorrente": "Ação Recorrente",
+        "backlog": "No Backlog do dia",
+        "roe": "No ROE",
+        "captura": "Captura rápida"
+    },
+    "marca": {
+        "concluida": "Concluída",
+        "andou": "Andou",
+        "nao_tocada": "Não tocada"
+    },
+    "desfecho": {
+        "concluida": "Concluída",
+        "mantida": "Mantida",
+        "abandonada": "Abandonada"
+    },
+    "avaliacao": {
+        "atendi": "Atendi",
+        "parcial": "Em parte",
+        "nao_atendi": "Não atendi"
+    },
+    "movimento": {
+        "nascer": "Nasceu",
+        "mover": "Foi para",
+        "programar": "Entrou na execução",
+        "marcar": "Marcada",
+        "desdobrar": "Desdobrada",
+        "concluir_mae": "Concluída com as partes",
+        "promover": "Promovida",
+        "desfazer": "Movimento desfeito"
+    },
+    "origem_registro": {
+        "tela": "pelas telas",
+        "api": "por uma integração",
+        "mcp": "por uma IA conectada",
+        "ia": "pela conversa",
+        "importacao": "por importação"
     }
 }

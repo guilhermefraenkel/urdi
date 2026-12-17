@@ -5,5 +5,9 @@
         "titulo": "Cookies e privacidade",
         "texto": "A Urdi usa só cookies essenciais: um para manter você conectada ou conectado, um para proteger os formulários e um que identifica este navegador quando você pede um código de acesso. Nenhum cookie de propaganda ou de terceiros."
     },
-    "sair": "Sair"
+    "sair": "Sair",
+    "fechar": "Fechar",
+    "desfazer": "Desfazer",
+    "desfeito": "Desfeito.",
+    "sem_conexao": "Não conseguimos falar com a Urdi agora. Nada se perdeu: tente de novo daqui a pouco."
 }

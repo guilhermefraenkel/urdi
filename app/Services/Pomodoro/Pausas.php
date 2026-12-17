@@ -35,6 +35,13 @@ final class Pausas
         return $pausa === null ? null : $this->apresentar($pausa);
     }
 
+    /** A pausa que já foi feita depois de um bloco. @return array<string, mixed>|null */
+    public function doBloco(int $blocoId): ?array
+    {
+        $pausa = $this->daConta->buscarUm('pausa', ['bloco_id' => $blocoId]);
+        return $pausa === null ? null : $this->apresentar($pausa);
+    }
+
     /** iniciar_pausa: depois do último bloco fechado, uma por bloco. @return array{pausa: array<string, mixed>, auditoria_id: int} */
     public function iniciar(): array
     {

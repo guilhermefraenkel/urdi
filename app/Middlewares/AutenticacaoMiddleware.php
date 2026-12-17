@@ -98,6 +98,7 @@ final class AutenticacaoMiddleware implements MiddlewareInterface
         $this->contexto->fuso = (string) $conta['fuso_horario'];
         $preferencia = $this->container->get(DaConta::class)->buscarUm('preferencia', []);
         if ($preferencia !== null) {
+            $this->contexto->preferencia = $preferencia;
             $this->contexto->modoNomes = (string) $preferencia['modo_nomes'];
         }
     }

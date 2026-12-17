@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\Api\AcoesController;
+use App\Controllers\Api\AjudaController;
 use App\Controllers\Api\EsteiraController;
 use App\Controllers\Api\EuController;
 use App\Controllers\Api\FilasController;
@@ -16,6 +17,7 @@ use App\Controllers\Tela\ConviteController;
 use App\Controllers\Tela\DesenvolvimentoController;
 use App\Controllers\Tela\IdiomaController;
 use App\Controllers\Tela\InicioController;
+use App\Controllers\Tela\PomodoroController as TelasDoPomodoro;
 use App\Controllers\Tela\SenhaController;
 use App\Middlewares\ExigeContaMiddleware;
 use App\Middlewares\IdempotenciaMiddleware;
@@ -58,6 +60,13 @@ return static function (App $app, array $config): void {
         $conta->post('/sessoes/encerrar-outras', [InicioController::class, 'encerrarOutras']);
         $conta->post('/sessoes/{id:[0-9]+}/nome', [InicioController::class, 'renomearSessao']);
         $conta->post('/sessoes/{id:[0-9]+}/encerrar', [InicioController::class, 'encerrarSessao']);
+
+        // Pomodoro: as telas só leem; o que grava vai por /app/v1/pomodoro
+        foreach (['' => 'inicio', '/semana' => 'semana', '/dia' => 'dia', '/programar' => 'programar', '/backlog' => 'backlog',
+            '/roe' => 'roe', '/recorrentes' => 'recorrentes', '/agora' => 'agoraMesmo', '/resumo' => 'resumoDoDia', '/parametros' => 'parametros'] as $caminho => $metodo) {
+            $conta->get('/pomodoro' . $caminho, [TelasDoPomodoro::class, $metodo]);
+        }
+        $conta->get('/pomodoro/acoes/{id:[0-9]+}', [TelasDoPomodoro::class, 'acao']);
 
         $conta->post('/admin/convites', [AdminController::class, 'gerarConvite'])
             ->add('papel.administrador');
@@ -195,6 +204,10 @@ return static function (App $app, array $config): void {
     // API das telas: sessão + CSRF. Convites só existem por esta porta (nunca por token).
     $app->group('/app/v1', function (RouteCollectorProxy $tela) use ($operacoes) {
         $operacoes($tela);
+        // Bragi: as fichas de ajuda e as dicas já vistas
+        $tela->get('/ajuda', [AjudaController::class, 'buscar']);
+        $tela->get('/ajuda/{chave}', [AjudaController::class, 'ver']);
+        $tela->post('/ajuda/{chave}/vista', [AjudaController::class, 'marcarVista']);
         $tela->get('/admin/convites', [GeralController::class, 'listarConvites'])->add('papel.administrador');
         $tela->post('/admin/convites', [GeralController::class, 'criarConvite'])->add('papel.administrador');
     })->add(IdempotenciaMiddleware::class)->add(ExigeContaMiddleware::class);

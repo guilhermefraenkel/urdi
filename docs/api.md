@@ -59,6 +59,30 @@ A documentação completa da API é a tarefa AR006-PRJ010-T007.
 | POST | `/admin/convites` | gerar convite (`email` opcional, `dias`) | administrador |
 | POST | `/dev/eco`, GET `/dev/esqueleto` | só fora de produção | — |
 
+### Telas do Pomodoro (Fase 3 do módulo)
+
+Todas pedem conta aberta e só leem; gravar é com `/app/v1/pomodoro`.
+
+| Rota | Tela |
+|---|---|
+| `/pomodoro` | começo, com a sugestão de um próximo passo |
+| `/pomodoro/semana`, `/pomodoro/dia` | planejamento da semana e do dia |
+| `/pomodoro/programar` | programação: `?passo=` (`triagem`, `recorrentes`, `backlog`, `fila`, `roe`), `?energia=` e `?tudo=1` na fila. Com triagem pendente, só ela abre |
+| `/pomodoro/backlog`, `/pomodoro/roe` | listas em árvore, com `?energia=` |
+| `/pomodoro/recorrentes` | Ações Recorrentes |
+| `/pomodoro/agora` | execução, fechamento ou pausa, conforme o momento |
+| `/pomodoro/resumo` | Skald, com `?data=AAAA-MM-DD` |
+| `/pomodoro/acoes/{id}` | uma ação, as partes e o Muninn |
+| `/pomodoro/parametros` | tempos, língua e visual |
+
+### Ajuda (Bragi; só em `/app/v1`)
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/app/v1/ajuda?q=` | busca nas fichas (até 10), sem ligar para acentos |
+| GET | `/app/v1/ajuda/{chave}` | a ficha: `chave`, `titulo`, `resumo`, `html`, `exemplo`, `relacionadas` |
+| POST | `/app/v1/ajuda/{chave}/vista` | a dica da primeira visita não volta a aparecer |
+
 ## Separação entre contas
 
 Todo acesso a dados do usuário passa por `App\Suporte\Banco\DaConta`:

@@ -141,6 +141,33 @@ final class Visao
         return sprintf('<data value="%s">%s</data>', $this->e((string) $valor), $this->e($this->formatador->numero($valor, $casas)));
     }
 
+    /** O código de um item na notação escolhida pela pessoa; vazio quando ela prefere sem código. @param array<string, mixed> $item */
+    public function codigo(array $item): string
+    {
+        return match ($this->contexto->preferencia['notacao_codigo'] ?? 'nenhum') {
+            'fragmentado' => $this->e((string) $item['codigo_fragmentado']),
+            'unico' => '#' . (int) $item['codigo'],
+            default => '',
+        };
+    }
+
+    /** O "i" de um conceito: abre a ficha conceito.<chave> no painel de ajuda. */
+    public function conceito(string $chave): string
+    {
+        return sprintf(
+            '<button type="button" class="urdi-conceito" data-ajuda="conceito.%s" aria-label="%s"><span aria-hidden="true" translate="no">i</span></button>',
+            $this->e($chave),
+            $this->t('ajuda.o_que_e', ['conceito' => $this->tradutor->t('pomodoro.conceito.' . $chave)]),
+        );
+    }
+
+    /** Dia do calendário da pessoa (AAAA-MM-DD), por extenso na língua dela. */
+    public function dia(string $data, string $estilo = 'completa'): string
+    {
+        $meioDia = new \DateTimeImmutable($data . ' 12:00', new \DateTimeZone($this->contexto->fuso));
+        return sprintf('<time datetime="%s">%s</time>', $this->e($data), $this->e($this->formatador->data($meioDia, $estilo)));
+    }
+
     public function csrfToken(): string
     {
         $vinculo = $this->requisicao?->getAttribute(Csrf::ATRIBUTO_VINCULO);
@@ -188,6 +215,7 @@ final class Visao
             'locale' => str_replace('_', '-', $this->tradutor->locale()),
             'fuso' => $this->contexto->fuso,
             'modoNomes' => $this->contexto->modoNomes,
+            'celebracao' => (bool) ($this->contexto->preferencia['celebracao'] ?? true),
             'i18nUrl' => '/i18n/' . rawurlencode($this->contexto->idioma) . '.json?v=' . substr(md5((string) json_encode($catalogo)), 0, 10),
         ];
         return (string) json_encode($dados, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);

@@ -23,7 +23,7 @@ final class PastaPublicaArquivosTest extends TestCase
                 continue;
             }
             $this->assertStringStartsWith('assets/', $relativo, "Arquivo inesperado na pasta pública: {$relativo}");
-            $this->assertMatchesRegularExpression('/\.(css|js|png|svg|ico|webp|woff2?|mp3|ogg|txt)$/', $relativo, $relativo);
+            $this->assertMatchesRegularExpression('/\.(css|js|png|svg|ico|webp|woff2?|mp3|ogg|wav|txt)$/', $relativo, $relativo);
         }
     }
 

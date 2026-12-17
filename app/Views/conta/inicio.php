@@ -35,6 +35,12 @@ $erroAqui = function (string $secao) use ($v, $erro, $erroEm, $erroParametros): 
     <div class="alert alert-success urdi-aviso" role="status"><?= $v->t('conta.aviso.' . $aviso) ?></div>
 <?php endif; ?>
 
+<section class="urdi-cartao mt-4" aria-labelledby="sec-pomodoro">
+    <h2 id="sec-pomodoro" class="h5"><?= $v->t('pomodoro.nome') ?></h2>
+    <p><?= $v->t('conta.pomodoro') ?></p>
+    <a class="btn btn-primary" href="/pomodoro"><?= $v->t('conta.abrir_pomodoro') ?></a>
+</section>
+
 <section class="urdi-cartao mt-4" aria-labelledby="sec-nornas">
     <h2 id="sec-nornas" class="h5"><?= $v->t('inicio.nornas.titulo') ?></h2>
     <p><?= $v->t('inicio.nornas.explicacao') ?></p>

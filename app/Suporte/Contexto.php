@@ -28,6 +28,9 @@ final class Contexto
     /** Modo de mostrar os nomes da identidade: both | titles | alternatives. */
     public string $modoNomes = 'both';
 
+    /** @var array<string, mixed> a linha de preferências da conta (vazio para visitantes) */
+    public array $preferencia = [];
+
     private readonly string $idiomaInicial;
     private readonly string $fusoInicial;
 
@@ -48,6 +51,7 @@ final class Contexto
         $this->sessaoId = null;
         $this->idiomaConta = null;
         $this->modoNomes = 'both';
+        $this->preferencia = [];
         $this->idioma = $this->idiomaInicial;
         $this->fuso = $this->fusoInicial;
     }

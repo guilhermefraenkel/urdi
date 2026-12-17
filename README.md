@@ -89,9 +89,9 @@ php bin/urdi migrar --criar-banco
   ```
   Cada conta é recalculada uma vez por dia, depois das 03:00 do seu fuso. Se o comando não rodar, a primeira consulta do dia à fila recalcula.
 
-## Pomodoro (Fases 1 e 2 do módulo)
+## Pomodoro (Fases 1 a 3 do módulo)
 
-As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/app/v1/pomodoro` (veja `docs/api.md`). As telas são a fase 3 e os indicadores, a fase 4. Depois de atualizar o código, rode `php bin/urdi migrar` (migração 0007).
+As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/app/v1/pomodoro` (veja `docs/api.md`). As telas começam em `/pomodoro`. Os indicadores são a fase 4. Depois de atualizar o código, rode `php bin/urdi migrar` (migração 0007).
 
 - **Vetores**: {MS} por semana (segunda a domingo) com desfecho; UC e 3ATV por dia, com avaliação de cada elemento. O planejamento fecha as rotinas indicadas nos parâmetros, se estiverem na fila.
 - **Bloco**: programando → em execução → fechando → fechado. Só um bloco ou pausa em curso por vez. O tempo só avisa; um bloco esquecido aberto aceita a hora em que a pessoa parou. O encerramento (antes, no tempo, estendido) tem um minuto de folga.
@@ -99,6 +99,15 @@ As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/
 - **Ações**: desdobramento em árvore, energia opcional com herança, captura (Fuga no bloco em execução, ROE fora dele), espurgo e promoção.
 - **Esteira**: Concluída e Andou movimentam o item ligado, pelo código único; programar não movimenta.
 - **Muninn e desfazer**: toda mudança gera um `acao_movimento`; desfazer grava um movimento novo e desfaz também o movimento do item. Promoção não se desfaz; desdobramento, só com as filhas intactas.
+- **Telas** (`app/Views/pomodoro/`, `PomodoroController`): só leem. O que grava vai por `/app/v1/pomodoro`, enviado por `public/assets/js/formularios.js`: um `<form data-api="...">` vira pedido JSON, e o conteúdo da página é trocado no lugar. As opções do formulário estão no começo do arquivo.
+- **Cronômetro**: usa a hora do servidor e avisa uma vez (som, recado e, com permissão, notificação). Nunca encerra nada.
+
+### Huginn e Bragi (valem para a Urdi inteira)
+
+- **Huginn · captura rápida**: botão flutuante em toda tela com conta aberta, ou Alt+Shift+H. `Urdi.huginn.enviar` é o ponto que a v3 pode trocar por um pedido à Urdi.
+- **Bragi · ajuda**: uma ficha por arquivo em `lang/{idioma}/ajuda/{chave}.md`. No cabeçalho: `chave`, `titulo`, `resumo`, `exemplo` (opcional) e `relacionadas`. O texto aceita parágrafos, listas com `- ` e `**negrito**`; `{marca}` e `{nome:huginn}` viram os nomes. **As 29 fichas atuais são provisórias, para revisão.**
+  - Numa tela nova: passe `ajuda` (a chave da ficha) e, na primeira visita, `dica` ao layout; o "i" de um conceito é `$v->conceito('fuga')`.
+  - "Abrir no manual" e Ting já têm lugar no painel, escondidos até existirem (`app/Views/layouts/_captura.php`).
 
 ## Testes
 

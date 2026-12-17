@@ -4,10 +4,12 @@
  * @var App\Suporte\Visao\Visao $v
  * @var string $conteudo
  * @var string|null $tituloPagina
+ * @var string|null $ajuda a ficha de ajuda desta tela (mostra o "?")
+ * @var array<string, mixed>|null $dica a ficha a oferecer na primeira visita
  */
 ?>
 <!doctype html>
-<html lang="<?= $v->e($v->idioma()) ?>" data-tema="sistema">
+<html lang="<?= $v->e($v->idioma()) ?>" data-tema="<?= $v->e((string) ($v->contexto()->preferencia['modo_escuro'] ?? 'sistema')) ?>" data-reduzir-animacoes="<?= (int) ($v->contexto()->preferencia['reduzir_animacoes'] ?? 0) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +29,10 @@
         <a class="urdi-marca text-decoration-none" href="/"><?= $v->t('marca.nome') ?></a>
         <?php if ($v->contexto()->conta !== null): ?>
             <div class="d-flex align-items-center gap-3">
-                <span class="small text-body-secondary" translate="no"><?= $v->e((string) $v->contexto()->conta['nome']) ?></span>
+                <?php if (isset($ajuda)): ?>
+                    <button type="button" class="btn btn-sm btn-outline-secondary urdi-ajuda" data-ajuda-da-tela data-ajuda="<?= $v->e($ajuda) ?>" aria-label="<?= $v->t('ajuda.desta_tela') ?>">?</button>
+                <?php endif; ?>
+                <span class="small text-body-secondary d-none d-sm-inline" translate="no"><?= $v->e((string) $v->contexto()->conta['nome']) ?></span>
                 <form method="post" action="/sair" class="m-0">
                     <?= $v->csrfCampo() ?>
                     <button type="submit" class="btn btn-sm btn-outline-secondary"><?= $v->t('geral.sair') ?></button>
@@ -37,6 +42,15 @@
     </div>
 </header>
 
+<?php if (isset($dica)): ?>
+    <aside class="container pt-4" data-dica="<?= $v->e((string) $dica['chave']) ?>" aria-label="<?= $v->t('ajuda.primeira_visita') ?>">
+        <div class="urdi-cartao urdi-dica d-flex flex-wrap align-items-center gap-3">
+            <p class="mb-0 flex-grow-1"><strong><?= $v->e((string) $dica['titulo']) ?>:</strong> <?= $v->e((string) $dica['resumo']) ?></p>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-ajuda="<?= $v->e((string) $dica['chave']) ?>"><?= $v->t('ajuda.saber_mais') ?></button>
+            <button type="button" class="btn btn-sm btn-primary" data-dispensar><?= $v->t('ajuda.entendi') ?></button>
+        </div>
+    </aside>
+<?php endif; ?>
 <main id="conteudo" class="container py-4" tabindex="-1">
     <?= $conteudo ?>
 </main>
@@ -50,10 +64,19 @@
     </div>
 </footer>
 
+<?php if ($v->contexto()->conta !== null): ?>
+<?= $v->montar('layouts/_captura') ?>
+<?php endif; ?>
+
 <script src="<?= $v->asset('assets/vendor/bootstrap/bootstrap.bundle.min.js') ?>" defer></script>
 <script src="<?= $v->asset('assets/js/i18n.js') ?>" defer></script>
 <script src="<?= $v->asset('assets/js/titulos.js') ?>" defer></script>
 <script src="<?= $v->asset('assets/js/api.js') ?>" defer></script>
+<?php if ($v->contexto()->conta !== null): ?>
+<?php foreach (['recados', 'formularios', 'huginn', 'bragi'] as $script): ?>
+<script src="<?= $v->asset("assets/js/{$script}.js") ?>" defer></script>
+<?php endforeach; ?>
+<?php endif; ?>
 <?php foreach (($scripts ?? []) as $script): ?>
 <script src="<?= $v->asset($script) ?>" defer></script>
 <?php endforeach; ?>

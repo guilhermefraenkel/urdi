@@ -12,6 +12,7 @@ use App\Middlewares\LimiteUsoMiddleware;
 use App\Middlewares\IdiomaMiddleware;
 use App\Middlewares\NavegadorMiddleware;
 use App\Services\Acesso\Convites;
+use App\Services\Ajuda\Fichas;
 use App\Services\Acesso\Sessoes;
 use App\Controllers\Api\GeralController;
 use App\Services\Emails;
@@ -70,6 +71,11 @@ return static function (array $config): array {
         ),
         Formatador::class => DI\autowire(),
         Titulos::class => DI\autowire(),
+        Fichas::class => static fn (ContainerInterface $c) => new Fichas(
+            $config['caminhos']['idiomas'],
+            $c->get(Tradutor::class),
+            $c->get(Titulos::class),
+        ),
 
         Csrf::class => static fn () => new Csrf($config['app']['segredo']),
         Cookies::class => static fn () => new Cookies($config['cookies'], $producao),

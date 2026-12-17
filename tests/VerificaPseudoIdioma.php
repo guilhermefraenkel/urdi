@@ -26,9 +26,12 @@ trait VerificaPseudoIdioma
             return $this->pastaIdiomas;
         }
         $dir = sys_get_temp_dir() . '/urdi-qps-' . bin2hex(random_bytes(4));
-        mkdir($dir . '/pt-BR', 0777, true);
+        mkdir($dir . '/pt-BR/ajuda', 0777, true);
         foreach (glob(Aplicacao::raiz() . '/lang/pt-BR/*.json') as $arquivo) {
             copy($arquivo, $dir . '/pt-BR/' . basename($arquivo));
+        }
+        foreach (glob(Aplicacao::raiz() . '/lang/pt-BR/ajuda/*.md') as $arquivo) {
+            copy($arquivo, $dir . '/pt-BR/ajuda/' . basename($arquivo));
         }
         PseudoIdioma::gerar($dir);
         return $this->pastaIdiomas = $dir;
@@ -39,10 +42,10 @@ trait VerificaPseudoIdioma
         if ($this->pastaIdiomas === null) {
             return;
         }
-        foreach (glob($this->pastaIdiomas . '/*/*') as $f) {
+        foreach ([...glob($this->pastaIdiomas . '/*/ajuda/*'), ...glob($this->pastaIdiomas . '/*/*.json')] as $f) {
             unlink($f);
         }
-        foreach (glob($this->pastaIdiomas . '/*') as $d) {
+        foreach ([...glob($this->pastaIdiomas . '/*/ajuda'), ...glob($this->pastaIdiomas . '/*')] as $d) {
             rmdir($d);
         }
         rmdir($this->pastaIdiomas);

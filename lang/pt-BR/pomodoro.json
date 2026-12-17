@@ -1,0 +1,299 @@
+{
+    "nome": "Pomodoro",
+    "caminho": "Onde você está",
+    "gravar": "Gravar",
+    "gravado": "Gravado.",
+    "mais_minutos": "Mais {n} min",
+    "tela": {
+        "semana": "Planejamento da semana",
+        "dia": "Planejamento do dia",
+        "programar": "Programação do bloco",
+        "backlog": "Backlog do dia",
+        "roe": "ROE · Oportunidades",
+        "recorrentes": "Ações Recorrentes",
+        "agora": "O bloco de agora",
+        "resumo": "Resumo do dia",
+        "parametros": "Tempos, língua e visual"
+    },
+    "conceito": {
+        "ms": "Meta da Semana '{MS}'",
+        "uc": "Única Coisa (UC)",
+        "atv": "3 atividades (3ATV)",
+        "roe": "ROE",
+        "backlog": "Backlog do dia",
+        "fuga": "Fuga",
+        "andou": "Andou",
+        "nao_tocada": "Não tocada",
+        "espurgo": "Espurgo",
+        "promocao": "Promoção",
+        "bloco_sem_movimento": "Bloco sem movimento",
+        "energia": "Energia",
+        "acoes_recorrentes": "Ações Recorrentes",
+        "triagem": "Triagem",
+        "desdobrar": "Desdobrar",
+        "descanso": "Pausa e descanso"
+    },
+    "inicio": {
+        "ir_direto": "Ir direto para um bloco",
+        "ver_ontem": "Ver como foi ontem?",
+        "blocos_hoje": "{n, plural, one {# bloco fechado hoje} other {# blocos fechados hoje}}",
+        "em_execucao": { "titulo": "Há um bloco em execução", "texto": "Siga de onde parou.", "botao": "Voltar ao bloco" },
+        "fechando": { "titulo": "Falta fechar o bloco", "texto": "Diga como ficou cada ação. Leva um instante.", "botao": "Fechar o bloco" },
+        "pausa": { "titulo": "Você está em pausa", "texto": "Aproveite. O próximo bloco espera.", "botao": "Ver a pausa" },
+        "semana": { "titulo": "Comece pela semana", "texto": "Escolha uma meta para dar direção aos seus dias. Se preferir, deixe para depois.", "botao": "Planejar a semana" },
+        "dia": { "titulo": "Planeje o dia", "texto": "O que faz este dia valer? Escolha a sua Única Coisa e até três atividades.", "botao": "Planejar o dia" },
+        "programando": { "titulo": "Seu bloco está sendo programado", "texto": "Escolha as ações e comece quando quiser.", "botao": "Continuar a programação" },
+        "programar": { "titulo": "Hora de um bloco", "texto": "Escolha poucas ações, ligue o tempo e faça uma coisa por vez.", "botao": "Programar um bloco" }
+    },
+    "vetores": {
+        "titulo": "O que dá direção ao dia",
+        "atv": "Atividade {n}",
+        "definir_ms": "Definir a meta da semana",
+        "definir_dia": "Planejar o dia"
+    },
+    "semana": {
+        "anterior": "A meta anterior",
+        "esta": "A meta desta semana",
+        "de": "Semana de",
+        "como_foi": "Como ela fica?",
+        "desfechos": "Mantida segue valendo nesta semana. Abandonada é uma escolha, não um problema.",
+        "seguir": "Seguir com esta meta",
+        "trocar": "Prefiro escolher outra",
+        "campo": "Qual é a direção desta semana?",
+        "ajuda": "Pode ser abstrata. Ela não se mede: serve para orientar as escolhas.",
+        "definir": "Definir a meta",
+        "ir_ao_dia": "Planejar o dia"
+    },
+    "dia": {
+        "antes": "Antes, um olhar para trás",
+        "antes_texto": "Como ficou cada escolha do último dia planejado?",
+        "gravado": "Dia planejado.",
+        "uc_ajuda": "O inegociável de hoje: se só isto acontecer, o dia valeu.",
+        "uc_opcional": "Hoje é fim de semana: a Única Coisa é opcional.",
+        "ligada": "Ligada à Única Coisa",
+        "gravar": "Gravar o dia"
+    },
+    "energia": {
+        "filtrar": "Filtrar por energia",
+        "todas": "Todas",
+        "sem": "Sem energia definida",
+        "baixa": "energia baixa",
+        "media": "energia média",
+        "alta": "energia alta",
+        "nada_neste_nivel": "Nada com esta energia por aqui. Experimente ver todas."
+    },
+    "destino": {
+        "bloco": "No bloco",
+        "backlog_dia": "Backlog do dia",
+        "roe": "ROE",
+        "descartada": "Descartar"
+    },
+    "acao": {
+        "nova": "Nova ação",
+        "exemplo": "Ex.: abrir o arquivo e reler o título",
+        "criar": "Acrescentar",
+        "mais_campos": "Energia, item da esteira e direção",
+        "texto": "Texto da ação",
+        "item": "Item da esteira",
+        "item_ajuda": "O código do item, como AR4-PRJ4 ou #1234. Opcional.",
+        "vetores": "Esta ação ajuda em",
+        "movida": "Ação movida.",
+        "no_bloco": "Ação no bloco.",
+        "parte_de": "parte de “{texto}”",
+        "desdobrar": "Desdobrar",
+        "desdobrada": "Ação desdobrada.",
+        "filhas": "As partes, uma por linha",
+        "andamento": "{concluidas} de {total} concluídas",
+        "concluir_mae": "Concluir também",
+        "editar": "Editar",
+        "mudar": "Mudar",
+        "lugar": "Onde está",
+        "como_nasceu": "Como nasceu",
+        "mae": "Parte de",
+        "virou": "Virou",
+        "espurgada": "Espurgada do ROE",
+        "partes": "As partes"
+    },
+    "vazio": {
+        "backlog": {
+            "titulo": "Nada reservado para hoje.",
+            "texto": "Aqui ficam as ações que você quer fazer hoje, mas não agora. Crie a primeira no campo acima.",
+            "exemplo": "Exemplo: “Responder à mensagem da escola”, para o bloco depois do almoço."
+        },
+        "roe": {
+            "titulo": "Nenhuma oportunidade guardada ainda.",
+            "texto": "Aqui ficam as ideias sem prazo, para marinar. Nada aqui cobra você. Guarde a primeira no campo acima.",
+            "exemplo": "Exemplo: “Pesquisar um curso de aquarela”."
+        },
+        "recorrentes": {
+            "titulo": "Nenhuma Ação Recorrente ainda.",
+            "texto": "São ações leves que entram sozinhas no primeiro bloco do dia. Crie a primeira no campo acima.",
+            "exemplo": "Exemplo: “Encher a garrafa de água”."
+        }
+    },
+    "programar": {
+        "convite": "Um passo a passo curto ajuda você a escolher as ações do próximo bloco.",
+        "de_outro_dia": "Este bloco começou a ser programado em outro dia.",
+        "trazer_para_hoje": "Trazer para hoje",
+        "passos": "Passos da programação",
+        "seguinte": "Seguir: {passo}",
+        "bloco": "Neste bloco · nº {n}",
+        "bloco_vazio": "Nenhuma ação por enquanto.",
+        "faltam": "{n, plural, one {Falta escolher o destino de # ação.} other {Falta escolher o destino de # ações.}}",
+        "iniciar": "Iniciar o bloco",
+        "triagem": {
+            "titulo": "Triagem",
+            "texto": "O que veio de antes: escolha o destino de cada ação. Depois disso, os outros passos se abrem.",
+            "vazio": "Nada esperando destino. Pode seguir."
+        },
+        "recorrentes": {
+            "titulo": "Ações Recorrentes",
+            "texto": "Já estão neste bloco. Tire as que não cabem hoje.",
+            "vazio": "Nenhuma Ação Recorrente para hoje.",
+            "hoje_nao": "Hoje não"
+        },
+        "backlog": {
+            "titulo": "Backlog do dia",
+            "texto": "Puxe para o bloco o que você reservou para hoje.",
+            "vazio": "Nada no backlog por aqui."
+        },
+        "fila": {
+            "titulo": "Fila da esteira",
+            "texto": "Escolha um item e escreva um passo pequeno, que caiba no bloco.",
+            "vazio": "Nada na fila da esteira por aqui.",
+            "micro": "Um passo pequeno deste item",
+            "ver_tudo": "{n, plural, one {Ver mais #} other {Ver mais #}}"
+        },
+        "roe": {
+            "titulo": "ROE",
+            "texto": "Só se quiser: alguma oportunidade combina com este bloco?",
+            "vazio": "Nenhuma oportunidade por aqui."
+        }
+    },
+    "roe": {
+        "escolher": "Escolher: {texto}",
+        "espurgar": "Espurgar",
+        "espurgar_escolhidas": "Espurgar as escolhidas",
+        "espurgadas": "Oportunidades espurgadas.",
+        "promover": "Promover",
+        "promover_ajuda": "Leva a oportunidade para a esteira. Não dá para desfazer.",
+        "item": "Tarefa de qual projeto ou atividade?",
+        "area": "Projeto em qual área?",
+        "escolha": "Escolha",
+        "sem_item": "Para virar tarefa, é preciso ter um projeto ou uma atividade contínua em andamento na esteira.",
+        "sem_area": "Para virar projeto, é preciso ter uma área na esteira.",
+        "fazer_tarefa": "Virar tarefa",
+        "fazer_projeto": "Virar projeto",
+        "virou_tarefa": "A oportunidade virou tarefa na esteira.",
+        "virou_projeto": "A oportunidade virou projeto na esteira."
+    },
+    "recorrentes": {
+        "nova": "Nova Ação Recorrente",
+        "exemplo": "Ex.: arrumar a mesa",
+        "mais_campos": "Energia e item da esteira",
+        "em_repouso": "em repouso",
+        "subir": "Subir",
+        "descer": "Descer",
+        "ativar": "Ativar",
+        "desativar": "Deixar em repouso"
+    },
+    "cronometro": {
+        "rotulo": "Tempo",
+        "aviso_bloco": "O tempo do bloco chegou. Encerre ou siga mais um pouco.",
+        "aviso_pausa": "O tempo da pausa chegou. Volte quando estiver bem.",
+        "passou_bloco": "O tempo combinado já passou. Você decide quando encerrar.",
+        "passou_pausa": "O tempo combinado já passou. Volte quando estiver bem.",
+        "pedir_aviso": "Receber um aviso quando o tempo chegar"
+    },
+    "em_curso": {
+        "bloco": "Bloco em execução:",
+        "pausa": "Em pausa:",
+        "fechando": "Há um bloco esperando o fechamento.",
+        "voltar": "Voltar para lá"
+    },
+    "execucao": {
+        "titulo": "Bloco nº {n}",
+        "encerrar": "Encerrar o bloco",
+        "parei_as": "Se você parou antes, diga quando (opcional)",
+        "programadas": "Ações do bloco",
+        "sem_programadas": "Nenhuma ação programada neste bloco.",
+        "concluida": "Feito!",
+        "concluir": "Concluir: {texto}",
+        "incluir": "Incluir uma ação",
+        "fugas": "Fugas",
+        "fugas_texto": "Estão guardadas. Pode voltar ao que estava fazendo."
+    },
+    "fechamento": {
+        "titulo": "Fechamento do bloco",
+        "encerrado": {
+            "antes": "Você encerrou antes do tempo combinado.",
+            "no_tempo": "Você encerrou no tempo combinado.",
+            "estendido": "Você seguiu além do tempo combinado."
+        },
+        "como_ficou": "Como ficou cada ação?",
+        "fugas": "{n, plural, one {# fuga guardada para a próxima triagem} other {# fugas guardadas para a próxima triagem}}",
+        "faltam": "{n, plural, one {Falta dizer como ficou # ação.} other {Falta dizer como ficaram # ações.}}",
+        "andaram": "{n, plural, one {# ação andou neste bloco.} other {# ações andaram neste bloco.}}",
+        "sem_movimento": "Bloco sem movimento. Acontece.",
+        "fechar": "Fechar o bloco"
+    },
+    "pausa": {
+        "curta": "Pausa",
+        "longa": "Descanso longo",
+        "curta_texto": "Levante, beba água, olhe para longe.",
+        "longa_texto": "Você fez vários blocos. Descanse de verdade.",
+        "iniciar": "Começar a pausa",
+        "encerrar": "Encerrar a pausa",
+        "voltei_as": "Se você voltou antes, diga quando (opcional)"
+    },
+    "livre": {
+        "bloco_fechado": "Bloco fechado",
+        "hora_da_pausa": "Que tal uma pausa agora?",
+        "nada_em_curso": "Nenhum bloco em execução. Comece quando quiser."
+    },
+    "resumo": {
+        "sem_blocos": "Nenhum bloco neste dia.",
+        "sem_movimento": "{n, plural, one {# bloco neste dia, sem movimento. Acontece.} other {# blocos neste dia, sem movimento. Acontece.}}",
+        "frase": "{acoes, plural, one {# ação andou} other {# ações andaram}} em {blocos, plural, one {# bloco} other {# blocos}}.",
+        "concluidas": "Concluídas",
+        "andaram": "Andaram",
+        "itens": "Itens da esteira que andaram",
+        "outros_dias": "Outros dias",
+        "anterior": "Dia anterior",
+        "seguinte": "Dia seguinte"
+    },
+    "historico": {
+        "desfeito": "desfeito",
+        "desfazer_ultimo": "Desfazer o último movimento",
+        "bloco": "bloco",
+        "backlog_dia": "backlog do dia",
+        "roe": "ROE",
+        "concluida": "concluída",
+        "descartada": "descartada",
+        "promovida": "promovida",
+        "desdobrada": "desdobrada",
+        "andou": "andou",
+        "nao_tocada": "não tocada",
+        "programada": "programada",
+        "fuga": "fuga"
+    },
+    "parametros": {
+        "tempos": "Tempos do Pomodoro",
+        "x_execucao_min": "Bloco (minutos)",
+        "y_pausa_min": "Pausa (minutos)",
+        "z_descanso_min": "Descanso longo (minutos)",
+        "n_blocos_ate_descanso": "Blocos até o descanso longo",
+        "rotinas": "Se quiser, escolha rotinas que se fecham sozinhas quando você planeja.",
+        "rotina_planejamento_semanal": "Ao planejar a semana",
+        "rotina_planejamento_diario": "Ao planejar o dia",
+        "nenhuma_rotina": "Nenhuma",
+        "visual": "Língua e visual",
+        "modo_nomes": "Como mostrar os nomes",
+        "idioma": "Língua",
+        "fuso_horario": "Fuso horário",
+        "notacao_codigo": "Código dos itens da esteira",
+        "modo_escuro": "Claro ou escuro",
+        "reduzir_animacoes": "Reduzir animações",
+        "celebracao": "Celebrar discretamente quando algo é concluído"
+    }
+}
