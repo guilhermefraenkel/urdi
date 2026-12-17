@@ -36,7 +36,7 @@ final class Blocos
     /**
      * Abre a programação do próximo bloco, ou retoma a que já está aberta. No 1º bloco do dia,
      * as Ações Recorrentes entram sozinhas. Uma programação aberta em outro dia passa para hoje.
-     * @return array<string, mixed> bloco, triagem (ações sem destino)
+     * @return array<string, mixed> bloco, triagem (ações sem destino), auditoria_id (null ao retomar)
      */
     public function programar(): array
     {
@@ -48,12 +48,12 @@ final class Blocos
             }
             if ($bloco === null) {
                 $id = $this->daConta->inserir('bloco', $this->lugarNoDia() + ['estado' => 'programando'] + $this->autoria->nova());
-                $this->auditoria->registrar('bloco', $id, 'programar', null, ['data' => $this->tempo->hoje()]);
+                $auditoriaId = $this->auditoria->registrar('bloco', $id, 'programar', null, ['data' => $this->tempo->hoje()]);
                 $this->trazerRecorrentes($this->daConta->obter('bloco', ['id' => $id]));
             } else {
                 $this->passarParaHoje($bloco);
             }
-            return $this->aberto();
+            return $this->aberto() + ['auditoria_id' => $auditoriaId ?? null];
         });
     }
 
@@ -151,6 +151,12 @@ final class Blocos
             }
             return $this->mudar($id, 'fechar', ['estado' => 'fechado', 'vazio' => $this->movimentos->semMovimento($id) ? 1 : 0]);
         });
+    }
+
+    /** Os blocos que começaram num dia, na ordem. @return list<array<string, mixed>> */
+    public function doDia(string $data): array
+    {
+        return array_map($this->apresentar(...), $this->daConta->buscar('bloco', ['data' => $data], 'sequencia_no_dia'));
     }
 
     /** @return array<string, mixed> */

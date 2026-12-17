@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Controllers\Api\AcoesController;
 use App\Controllers\Api\EsteiraController;
 use App\Controllers\Api\EuController;
 use App\Controllers\Api\FilasController;
 use App\Controllers\Api\GeralController;
+use App\Controllers\Api\PomodoroController;
 use App\Controllers\Api\RotinasController;
 use App\Controllers\Api\TarefasController;
 use App\Controllers\Tela\AcessoController;
@@ -132,6 +134,49 @@ return static function (App $app, array $config): void {
         $g->get('/prioridade', [FilasController::class, 'verConfig']);
         $g->get('/prioridade/previa', [FilasController::class, 'previaConfig']);
         $g->patch('/prioridade', [FilasController::class, 'editarConfig']);
+
+        // Pomodoro: o método e o relógio
+        $g->get('/pomodoro', [PomodoroController::class, 'agora']);
+        $g->get('/pomodoro/parametros', [PomodoroController::class, 'verParametros']);
+        $g->patch('/pomodoro/parametros', [PomodoroController::class, 'editarParametros']);
+        $g->get('/pomodoro/semana', [PomodoroController::class, 'verSemana']);
+        $g->post('/pomodoro/semana', [PomodoroController::class, 'definirMs']);
+        $g->post('/pomodoro/semana/avaliar', [PomodoroController::class, 'avaliarMs']);
+        $g->get('/pomodoro/dia', [PomodoroController::class, 'verDia']);
+        $g->post('/pomodoro/dia', [PomodoroController::class, 'definirDia']);
+        $g->get('/pomodoro/dia/resumo', [PomodoroController::class, 'resumoDoDia']);
+        $g->post('/pomodoro/vetores/{id:[0-9]+}/avaliar', [PomodoroController::class, 'avaliarVetor']);
+        $g->get('/pomodoro/blocos', [PomodoroController::class, 'listarBlocos']);
+        $g->get('/pomodoro/blocos/{id:[0-9]+}', [PomodoroController::class, 'verBloco']);
+        foreach (['programar', 'iniciar', 'estender', 'encerrar', 'fechar'] as $operacao) {
+            $g->post('/pomodoro/bloco/' . $operacao, [PomodoroController::class, $operacao . 'Bloco']);
+        }
+        foreach (['iniciar', 'estender', 'encerrar'] as $operacao) {
+            $g->post('/pomodoro/pausa/' . $operacao, [PomodoroController::class, $operacao . 'Pausa']);
+        }
+
+        // Pomodoro: ações, Huginn, Backlog do dia, ROE e Ações Recorrentes
+        $acao = '/pomodoro/acoes/{id:[0-9]+}';
+        $g->post('/pomodoro/capturar', [AcoesController::class, 'capturar']);
+        $g->post('/pomodoro/acoes', [AcoesController::class, 'criar']);
+        $g->get($acao, [AcoesController::class, 'ver']);
+        $g->patch($acao, [AcoesController::class, 'editar']);
+        $g->post($acao . '/energia', [AcoesController::class, 'definirEnergia']);
+        $g->post($acao . '/mover', [AcoesController::class, 'mover']);
+        $g->post($acao . '/triar', [AcoesController::class, 'triar']);
+        $g->post($acao . '/desdobrar', [AcoesController::class, 'desdobrar']);
+        $g->post($acao . '/marcar', [AcoesController::class, 'marcar']);
+        $g->post($acao . '/concluir-mae', [AcoesController::class, 'concluirMae']);
+        $g->post($acao . '/promover', [AcoesController::class, 'promover']);
+        $g->post($acao . '/desfazer', [AcoesController::class, 'desfazer']);
+        $g->get($acao . '/historico', [AcoesController::class, 'historico']);
+        $g->get('/pomodoro/backlog', [AcoesController::class, 'backlog']);
+        $g->get('/pomodoro/roe', [AcoesController::class, 'roe']);
+        $g->post('/pomodoro/roe/espurgar', [AcoesController::class, 'espurgar']);
+        $g->get('/pomodoro/recorrentes', [AcoesController::class, 'listarRecorrentes']);
+        $g->post('/pomodoro/recorrentes', [AcoesController::class, 'criarRecorrente']);
+        $g->put('/pomodoro/recorrentes/ordem', [AcoesController::class, 'reordenarRecorrentes']);
+        $g->patch('/pomodoro/recorrentes/{id:[0-9]+}', [AcoesController::class, 'editarRecorrente']);
 
         // Geral
         $g->get('/buscar', [GeralController::class, 'buscar']);

@@ -89,9 +89,9 @@ php bin/urdi migrar --criar-banco
   ```
   Cada conta é recalculada uma vez por dia, depois das 03:00 do seu fuso. Se o comando não rodar, a primeira consulta do dia à fila recalcula.
 
-## Pomodoro · banco e regras (Fase 1 do módulo)
+## Pomodoro (Fases 1 e 2 do módulo)
 
-Por enquanto só serviços e testes, em `app/Services/Pomodoro/` (a API é a fase 2 e as telas, a fase 3). Depois de atualizar o código, rode `php bin/urdi migrar` (migração 0007).
+As regras estão em `app/Services/Pomodoro/` e a API, em `/api/v1/pomodoro` e `/app/v1/pomodoro` (veja `docs/api.md`). As telas são a fase 3 e os indicadores, a fase 4. Depois de atualizar o código, rode `php bin/urdi migrar` (migração 0007).
 
 - **Vetores**: {MS} por semana (segunda a domingo) com desfecho; UC e 3ATV por dia, com avaliação de cada elemento. O planejamento fecha as rotinas indicadas nos parâmetros, se estiverem na fila.
 - **Bloco**: programando → em execução → fechando → fechado. Só um bloco ou pausa em curso por vez. O tempo só avisa; um bloco esquecido aberto aceita a hora em que a pessoa parou. O encerramento (antes, no tempo, estendido) tem um minuto de folga.

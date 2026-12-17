@@ -281,16 +281,31 @@ final class Acoes
      * listar_backlog e listar_roe. O filtro de energia mostra o nível pedido e as ações sem energia (regra 8b).
      * @return list<array<string, mixed>>
      */
-    public function listar(string $lugar, mixed $energia = null): array
+    public function listar(string $lugar, mixed $energia = null, int $limite = 1000, int $pular = 0): array
     {
-        $lugar = Validar::opcao($lugar, 'lugar', ['backlog_dia', 'roe']);
-        $sql = 'SELECT * FROM acao WHERE conta_id = :conta_id AND lugar = :lugar';
-        $parametros = ['lugar' => $lugar];
+        [$onde, $parametros] = $this->filtroDoLugar($lugar, $energia);
+        return array_map($this->apresentar(...), $this->daConta->consultar(
+            "SELECT * FROM acao WHERE {$onde} ORDER BY id LIMIT {$limite} OFFSET {$pular}",
+            $parametros,
+        ));
+    }
+
+    public function contar(string $lugar, mixed $energia = null): int
+    {
+        [$onde, $parametros] = $this->filtroDoLugar($lugar, $energia);
+        return (int) $this->daConta->consultar("SELECT COUNT(*) AS n FROM acao WHERE {$onde}", $parametros)[0]['n'];
+    }
+
+    /** @return array{0: string, 1: array<string, string>} */
+    private function filtroDoLugar(string $lugar, mixed $energia): array
+    {
+        $onde = 'conta_id = :conta_id AND lugar = :lugar';
+        $parametros = ['lugar' => Validar::opcao($lugar, 'lugar', ['backlog_dia', 'roe'])];
         if ($energia !== null && $energia !== '') {
-            $sql .= ' AND (energia = :energia OR energia IS NULL)';
+            $onde .= ' AND (energia = :energia OR energia IS NULL)';
             $parametros['energia'] = Validar::opcao($energia, 'energia', Ligacoes::ENERGIAS);
         }
-        return array_map($this->apresentar(...), $this->daConta->consultar($sql . ' ORDER BY id', $parametros));
+        return [$onde, $parametros];
     }
 
     /** A ação com as filhas, e as filhas delas, em "arvore". @return array<string, mixed> */

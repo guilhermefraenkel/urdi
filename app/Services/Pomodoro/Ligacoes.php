@@ -55,7 +55,8 @@ final class Ligacoes
     {
         $valores = [];
         if (array_key_exists('item', $dados)) {
-            $item = $dados['item'] === null || $dados['item'] === '' ? null : $this->resolver((string) $dados['item']);
+            $codigo = Validar::codigo($dados['item'], 'item');
+            $item = $codigo === null ? null : $this->resolver($codigo);
             $valores['item_esteira_id'] = $item['codigo'] ?? null;
             if ($herdar && isset($item['energia'])) {
                 $valores['energia'] = $item['energia'];

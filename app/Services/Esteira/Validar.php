@@ -22,6 +22,18 @@ final class Validar
         return $texto;
     }
 
+    /** Um código de item como veio no pedido (texto ou número); vazio ou null vira null. */
+    public static function codigo(mixed $valor, string $campo): ?string
+    {
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+        if (!is_string($valor) && !is_int($valor)) {
+            throw new ErroDominio('requisicao_invalida', 422, [], ['campo' => $campo]);
+        }
+        return (string) $valor;
+    }
+
     /** Texto de várias linhas (registro de andamento): mantém as quebras. */
     public static function textoLivre(mixed $valor, string $campo, int $maximo): string
     {

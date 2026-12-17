@@ -67,8 +67,8 @@ final class Parametros
         }
         foreach (self::ROTINAS as $campo) {
             if (array_key_exists($campo, $dados)) {
-                $codigo = trim((string) $dados[$campo]);
-                $mudancas[$campo . '_id'] = $codigo === '' ? null : $this->codigoDaRotina($codigo);
+                $codigo = Validar::codigo($dados[$campo], $campo);
+                $mudancas[$campo . '_id'] = $codigo === null ? null : $this->codigoDaRotina($codigo);
             }
         }
         if ($mudancas === []) {

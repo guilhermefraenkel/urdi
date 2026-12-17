@@ -137,7 +137,7 @@ A origem é sempre definida pelo servidor: o cliente não manda `origem_registro
 | POST | `/tarefas/{codigo}/passos/{passo}/arquivar` | arquivar o passo |
 | GET | `/buscar` | `q` (nome, texto ou código inteiro) e `limite`; devolve `dados` e `por_codigo` |
 | GET | `/historico/{codigo}` | histórico de qualquer código: `entidade`, `mudancas` (com `pode_desfazer`) e `codigos_anteriores` |
-| POST | `/desfazer` | `auditoria_id`; por ora, só o "vi hoje" |
+| POST | `/desfazer` | `auditoria_id`; vale para o "vi hoje" e para o último movimento de uma ação do Pomodoro |
 | GET, PATCH | `/preferencias` | `notacao_codigo`, `modo_nomes`, `fila_curta_qtd`, `modo_escuro`, `reduzir_animacoes`, `celebracao`, `idioma`, `fuso_horario` |
 | GET, POST | `/admin/convites` | **só em `/app/v1`**, só administrador: listar e gerar (`email`, `dias`) |
 
@@ -280,6 +280,83 @@ Assim, cada conta é recalculada uma vez por dia, na madrugada do seu fuso.
 | `sem_nota` | 422 | "por que está aqui?" de algo sem nota |
 
 Avisos novos: `fila_reorganizada`, `oferta_abandono` (com `data`) e `na_fila_desde` (com `data`).
+
+## Pomodoro (Fase 2 do módulo)
+
+As mesmas convenções da esteira: duas portas, `auditoria_id` e `avisos` em toda gravação, `Idempotency-Key`, campos desconhecidos recusados. Ações, blocos, pausas e vetores usam o `id` (número); itens da esteira entram por qualquer forma do código e voltam com o atual. Os indicadores chegam na fase 4 do módulo.
+
+### Rotas (prefixe com `/api/v1/pomodoro` ou `/app/v1/pomodoro`)
+
+**O método e o relógio**
+
+| Método | Caminho | O quê |
+|---|---|---|
+| GET | (vazio) | o que está acontecendo: `agora`, `hoje`, `bloco` aberto (ou `null`), `triagem`, `pausa`, `semana` e `vetores` de hoje |
+| GET, PATCH | `/parametros` | `x_execucao_min` (1–180, padrão 25), `y_pausa_min` (1–60, 5), `z_descanso_min` (1–180, 15), `n_blocos_ate_descanso` (1–12, 4), `rotina_planejamento_semanal` e `rotina_planejamento_diario` (código da rotina ou `null`) |
+| GET | `/semana` | a `semana` atual e a que falta avaliar (`a_avaliar`) |
+| POST | `/semana` | definir a {MS}: `texto`, ou `manter: true` se a anterior foi Mantida; devolve `rotina_fechada` |
+| POST | `/semana/avaliar` | `desfecho`: `concluida`, `mantida` ou `abandonada`, depois que a semana termina |
+| GET | `/dia` | `vetores` de `?data=AAAA-MM-DD` (padrão: hoje) e os que esperam avaliação (`a_avaliar`) |
+| POST | `/dia` | definir UC e 3ATV: `uc` e `atividades` (até 3; texto ou `{texto, ligada_a_uc}`); devolve `rotina_fechada` |
+| POST | `/vetores/{id}/avaliar` | `avaliacao`: `atendi`, `parcial` ou `nao_atendi` |
+| GET | `/dia/resumo` | Skald: `concluidas`, `andaram` e `itens_tocados` de `?data=` (padrão: hoje); só o que andou |
+| GET | `/blocos`, `/blocos/{id}` | os blocos de `?data=` (padrão: hoje) e um bloco |
+| POST | `/bloco/programar` | abre a programação ou retoma a que está aberta (aí `auditoria_id` é `null`); devolve também a `triagem` |
+| POST | `/bloco/iniciar` | começa a execução; exige a triagem feita |
+| POST | `/bloco/estender` | `minutos`; depois do tempo, conta de agora |
+| POST | `/bloco/encerrar` | `fim` (opcional, `AAAA-MM-DDTHH:MM` no fuso da pessoa): a hora em que parou |
+| POST | `/bloco/fechar` | `marcas` (opcional): `{"12": "andou", "13": "nao_tocada"}`; toda ação programada precisa de marca |
+| POST | `/pausa/iniciar`, `/pausa/estender`, `/pausa/encerrar` | a pausa depois do bloco (`curta`, ou `longa` a cada N blocos); `minutos` e `fim` como no bloco |
+
+**Ações, Huginn, Backlog e ROE**
+
+| Método | Caminho | O quê |
+|---|---|---|
+| POST | `/capturar` | Huginn: só `texto`. Vira Fuga com um bloco em execução; fora dele, vai para o ROE |
+| POST | `/acoes` | `texto`, `lugar` (`bloco`, que é o padrão, `backlog_dia` ou `roe`), `item`, `energia`, `vetores` (`[{"tipo": "uc", "id": 7}]`; tipos `ms`, `uc`, `atv`) |
+| GET, PATCH | `/acoes/{id}` | ver, com a `arvore` de filhas, e editar (`texto`, `item`, `energia`, `vetores`) |
+| POST | `/acoes/{id}/energia` | `energia`: `baixa`, `media`, `alta` ou `null` |
+| POST | `/acoes/{id}/mover` | `destino`: `bloco`, `backlog_dia`, `roe` ou `descartada`; `observacao` opcional |
+| POST | `/acoes/{id}/triar` | `destino`, para uma ação que está na triagem |
+| POST | `/acoes/{id}/desdobrar` | `filhas`: textos ou objetos com `texto`, `item`, `energia` e `vetores`; o que não vier é herdado. Devolve a mãe com a `arvore` |
+| POST | `/acoes/{id}/marcar` | `marca`: `concluida` (durante o bloco ou no fechamento), `andou` ou `nao_tocada` (só no fechamento) |
+| POST | `/acoes/{id}/concluir-mae` | aceita a sugestão de concluir a ação desdobrada |
+| POST | `/acoes/{id}/desfazer` | desfaz o último movimento da ação, inclusive o do item na esteira |
+| GET | `/acoes/{id}/historico` | Muninn da ação, do mais novo para o mais antigo |
+| POST | `/acoes/{id}/promover` | do ROE para a esteira: `tipo` `tarefa` com `item`, ou `projeto` com `area`; `nome` opcional. Devolve o `criado` |
+| GET | `/backlog`, `/roe` | listas com paginação; `?energia=` mostra o nível e as sem energia. As ações desdobradas não aparecem: cada filha traz a sua `mae` |
+| POST | `/roe/espurgar` | `acoes`: ids, todos ou nenhum; devolve `auditoria_ids` |
+| GET, POST | `/recorrentes` | listar e criar (`texto`, `item`, `energia`) |
+| PATCH | `/recorrentes/{id}` | `texto`, `item`, `energia`, `ativa` |
+| PUT | `/recorrentes/ordem` | `acoes`: todos os ids, na ordem nova |
+
+O `/desfazer` geral também aceita o `auditoria_id` de um movimento, se for o último da ação.
+
+Aviso novo: `concluir_mae` (com `acao_id` e `texto`), quando a última filha tem desfecho. Quem decide é a pessoa.
+
+### Códigos de erro do Pomodoro
+
+| Código | Status | Quando |
+|---|---|---|
+| `triagem_pendente` | 409 | programar ou iniciar com ação sem destino |
+| `acao_nao_esta_na_triagem` | 409 | triar uma ação que não espera destino |
+| `bloco_em_curso`, `bloco_a_fechar`, `pausa_em_curso` | 409 | já há um bloco ou pausa aberto |
+| `sem_programacao`, `sem_bloco_aberto`, `sem_bloco_em_execucao`, `sem_bloco_a_fechar` | 409 | a operação pede um bloco em outra etapa |
+| `sem_bloco_para_pausa`, `pausa_ja_feita`, `sem_pausa_em_curso` | 409 | pausas |
+| `marcas_pendentes` | 409 | fechar com ação programada sem marca (`detalhes.acoes`) |
+| `marca_so_no_fechamento`, `acao_fora_do_bloco`, `acao_nao_programada` | 409 | marcar fora de hora, fora do bloco, ou uma Fuga não trazida para a execução |
+| `hora_nao_reconhecida`, `hora_fora_do_periodo` | 422 | `fim` que não dá para ler, antes do começo ou no futuro |
+| `acao_nao_aberta`, `acao_nao_desdobrada`, `filhas_em_aberto` | 409 | estado da ação |
+| `desdobrar_sem_filhas` | 422 | desdobrar sem nenhuma filha |
+| `nada_a_desfazer`, `bloco_ja_fechado`, `filhas_ja_mexidas`, `mae_ja_concluida`, `movimento_nao_e_o_ultimo` | 409 | desfazer |
+| `promocao_nao_se_desfaz` | 422 | desfazer uma promoção |
+| `so_no_roe` | 409 | espurgar ou promover o que não está no ROE |
+| `nenhuma_acao_escolhida` | 422 | espurgar sem ids |
+| `ms_ja_definida`, `ms_mantida`, `sem_ms_para_manter`, `semana_anterior_sem_desfecho`, `semana_em_curso`, `semana_ja_seguiu` | 409 | {MS} |
+| `uc_obrigatoria`, `atividades_demais` | 422 | UC em dia de semana; mais de três atividades |
+| `vetores_sem_avaliacao` | 409 | definir o dia com elementos anteriores sem avaliação (`detalhes.vetores`) |
+| `vetor_nao_encontrado` | 404 | ligar a um vetor que não existe ou é de outra conta |
+| `ordem_das_recorrentes_incompleta` | 422 | reordenar sem todos os ids |
 
 ## Ganchos para os módulos seguintes
 

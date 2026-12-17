@@ -55,14 +55,16 @@ final class Roe
     public function promover(int $id, array $dados): array
     {
         $tipo = Validar::opcao($dados['tipo'] ?? null, 'tipo', ['tarefa', 'projeto']);
-        Validar::soCampos($dados, ['tipo', 'nome', $tipo === 'tarefa' ? 'item' : 'area']);
+        $destino = $tipo === 'tarefa' ? 'item' : 'area';
+        Validar::soCampos($dados, ['tipo', 'nome', $destino]);
+        $dados[$destino] = Validar::codigo($dados[$destino] ?? null, $destino);
         return $this->transacao->executar(function () use ($id, $tipo, $dados): array {
             $this->atual->travar();
             $acao = $this->noRoe($id);
             $nome = $dados['nome'] ?? $acao['texto'];
             $novo = $tipo === 'tarefa'
-                ? $this->tarefas->criar(['item' => $dados['item'] ?? null, 'texto' => $nome, 'energia' => $acao['energia']])
-                : $this->itens->criar(['tipo' => 'projeto', 'area' => $dados['area'] ?? null, 'nome' => $nome]);
+                ? $this->tarefas->criar(['item' => $dados['item'], 'texto' => $nome, 'energia' => $acao['energia']])
+                : $this->itens->criar(['tipo' => 'projeto', 'area' => $dados['area'], 'nome' => $nome]);
             $criado = $tipo === 'tarefa' ? $novo['tarefa'] : $novo['item'];
             $auditoriaId = $this->movimentos->registrar($id, 'promover', 'roe', 'promovida', null, function () use ($id, $criado): array {
                 $this->daConta->atualizar('acao', ['id' => $id], ['lugar' => 'promovida', 'promovida_para_id' => (int) $criado['codigo']] + $this->autoria->alteracao());

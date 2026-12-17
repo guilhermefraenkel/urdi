@@ -5,5 +5,6 @@
     "vi_hoje_ja_registrado": "Você já registrou hoje. Está anotado.",
     "fila_reorganizada": "Sua fila foi reorganizada com o novo jeito de priorizar.",
     "oferta_abandono": "O agendamento de {data} ficou para trás. Quer fechá-lo como abandonado e seguir?",
+    "concluir_mae": "Todas as partes de “{texto}” já tiveram um desfecho. Quer concluí-la também?",
     "na_fila_desde": "Na fila desde {data}. Quer fazer agora?"
 }

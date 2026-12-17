@@ -74,13 +74,14 @@ final class Recorrentes
         });
     }
 
-    /** Recebe todas, cada uma uma vez, na ordem desejada. @return list<array<string, mixed>> */
+    /** Recebe todas, cada uma uma vez, na ordem desejada. @return array{recorrentes: list<array<string, mixed>>, auditoria_id: int} */
     public function reordenar(mixed $ids): array
     {
         $ids = is_array($ids) ? array_map('intval', array_values($ids)) : [];
         return $this->transacao->executar(function () use ($ids): array {
             $this->atual->travar();
             $atuais = array_map(static fn (array $r) => (int) $r['id'], $this->daConta->buscar('acao_recorrente', [], 'id'));
+            $antes = array_column($this->listar(), 'id');
             $pedidos = $ids;
             sort($pedidos);
             if ($pedidos !== $atuais) {
@@ -89,7 +90,10 @@ final class Recorrentes
             foreach ($ids as $posicao => $id) {
                 $this->daConta->atualizar('acao_recorrente', ['id' => $id], ['ordem' => $posicao + 1] + $this->autoria->alteracao());
             }
-            return $this->listar();
+            return [
+                'recorrentes' => $this->listar(),
+                'auditoria_id' => $this->auditoria->registrar('acao_recorrente', $ids[0] ?? 0, 'reordenar', ['acoes' => $antes], ['acoes' => $ids]),
+            ];
         });
     }
 

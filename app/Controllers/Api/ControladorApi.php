@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Services\Esteira\Validar;
 use App\Suporte\Erros\ErroDominio;
 use App\Suporte\Idioma\Tradutor;
 use Psr\Http\Message\ResponseInterface;
@@ -36,6 +37,24 @@ abstract class ControladorApi
             throw new ErroDominio('requisicao_invalida', 400);
         }
         unset($corpo['_csrf']);
+        return $corpo;
+    }
+
+    /**
+     * O corpo, recusando os campos que a operação não conhece e os obrigatórios que faltarem.
+     * @param list<string> $permitidos
+     * @param list<string> $obrigatorios
+     * @return array<string, mixed>
+     */
+    protected function campos(ServerRequestInterface $requisicao, array $permitidos, array $obrigatorios = []): array
+    {
+        $corpo = $this->corpo($requisicao);
+        Validar::soCampos($corpo, $permitidos);
+        foreach ($obrigatorios as $campo) {
+            if (!array_key_exists($campo, $corpo)) {
+                throw new ErroDominio('requisicao_invalida', 422, [], ['campo' => $campo]);
+            }
+        }
         return $corpo;
     }
 
