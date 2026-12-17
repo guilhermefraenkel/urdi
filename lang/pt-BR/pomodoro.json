@@ -276,7 +276,7 @@
         "anterior": "Período anterior",
         "seguinte": "Período seguinte",
         "blocos_do_dia": "Os blocos do dia",
-        "escolhas": "As escolhas da semana",
+        "escolhas": "As escolhas de cada dia",
         "retomar": "Quer retomar?",
         "retomar_texto": "Itens ativos que não andam há mais de {dias} dias. Retome, pause ou deixe como está: você decide.",
         "ha_dias": "há {n, plural, one {# dia} other {# dias}}",
