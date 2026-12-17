@@ -89,6 +89,17 @@ php bin/urdi migrar --criar-banco
   ```
   Cada conta é recalculada uma vez por dia, depois das 03:00 do seu fuso. Se o comando não rodar, a primeira consulta do dia à fila recalcula.
 
+## Pomodoro · banco e regras (Fase 1 do módulo)
+
+Por enquanto só serviços e testes, em `app/Services/Pomodoro/` (a API é a fase 2 e as telas, a fase 3). Depois de atualizar o código, rode `php bin/urdi migrar` (migração 0007).
+
+- **Vetores**: {MS} por semana (segunda a domingo) com desfecho; UC e 3ATV por dia, com avaliação de cada elemento. O planejamento fecha as rotinas indicadas nos parâmetros, se estiverem na fila.
+- **Bloco**: programando → em execução → fechando → fechado. Só um bloco ou pausa em curso por vez. O tempo só avisa; um bloco esquecido aberto aceita a hora em que a pessoa parou. O encerramento (antes, no tempo, estendido) tem um minuto de folga.
+- **Triagem**: nada se programa nem se inicia com ação sem destino. No 1º bloco do dia entram também as sobras do Backlog anterior e as Ações Recorrentes.
+- **Ações**: desdobramento em árvore, energia opcional com herança, captura (Fuga no bloco em execução, ROE fora dele), espurgo e promoção.
+- **Esteira**: Concluída e Andou movimentam o item ligado, pelo código único; programar não movimenta.
+- **Muninn e desfazer**: toda mudança gera um `acao_movimento`; desfazer grava um movimento novo e desfaz também o movimento do item. Promoção não se desfaz; desdobramento, só com as filhas intactas.
+
 ## Testes
 
 ```powershell

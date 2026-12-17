@@ -132,11 +132,13 @@ final class Registro
     /**
      * Gancho do Pomodoro: grava um movimento do item com o id da ação do Pomodoro.
      * O Pomodoro chama este serviço direto (sem rede), com o Contexto da conta.
+     * A ação pode estar ligada a uma tarefa ou a uma rotina: o movimento vale para o item dono,
+     * sem mudar o status da tarefa nem fechar a rotina.
      * @return array{registro: array<string, mixed>, auditoria_id: int}
      */
     public function registrarPomodoro(string $codigo, int $acaoPomodoroId, ?string $texto = null): array
     {
-        $item = $this->itemComRegistro($this->itens->porCodigo($codigo)['linha']);
+        $item = $this->donoComRegistro($codigo);
         $texto = $texto === null ? null : Validar::textoLivre($texto, 'texto', 2000);
         [$id, $auditoriaId] = $this->transacao->executar(function () use ($item, $acaoPomodoroId, $texto): array {
             $id = $this->inserir((int) $item['id'], 'pomodoro', $texto, $acaoPomodoroId);
@@ -146,6 +148,31 @@ final class Registro
         });
         $this->eventos->emitir('item.andamento', ['conta_id' => $this->daConta->contaId(), 'item_id' => (int) $item['id'], 'tipo' => 'pomodoro']);
         return ['registro' => $this->apresentar($this->daConta->obter('registro_andamento', ['id' => $id])), 'auditoria_id' => $auditoriaId];
+    }
+
+    /** O item dono de um código (AC, projeto, tarefa ou rotina) que pode receber movimentos. @return array<string, mixed> */
+    public function donoComRegistro(string $codigo): array
+    {
+        $achado = $this->codigos->resolver($codigo, ['item', 'tarefa', 'rotina']);
+        $itemId = $achado['tipo'] === 'item'
+            ? $achado['id']
+            : (int) $this->daConta->obter($achado['tipo'], ['id' => $achado['id']])['item_id'];
+        return $this->itemComRegistro($this->itens->linha($itemId));
+    }
+
+    /** Desfaz um movimento do Pomodoro: a linha fica, marcada como desfeita, e o item é recalculado. */
+    public function desfazerPomodoro(int $registroId): void
+    {
+        $linha = $this->daConta->obter('registro_andamento', ['id' => $registroId, 'tipo' => 'pomodoro']);
+        if ($linha['desfeito_em'] !== null) {
+            return;
+        }
+        $this->transacao->executar(function () use ($linha): void {
+            $this->daConta->atualizar('registro_andamento', ['id' => $linha['id']], ['desfeito_em' => $this->autoria->agora()]);
+            $this->movimentacao->recalcular((int) $linha['item_id']);
+            $this->auditoria->registrar('item', (int) $linha['item_id'], 'desfazer_pomodoro',
+                ['registro_id' => (int) $linha['id'], 'acao_pomodoro_id' => (int) $linha['acao_pomodoro_id']], null);
+        });
     }
 
     /**

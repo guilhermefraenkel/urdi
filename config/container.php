@@ -19,6 +19,7 @@ use App\Services\Esteira\Auditoria;
 use App\Services\Esteira\Busca;
 use App\Services\Esteira\Movimentacao;
 use App\Services\Esteira\Registro;
+use App\Services\Pomodoro\Movimentos;
 use App\Suporte\Banco\DaConta;
 use App\Suporte\Banco\Transacao;
 use App\Suporte\Banco\Conexao;
@@ -140,10 +141,11 @@ return static function (array $config): array {
         'esteira.fontes_busca' => [],
         Movimentacao::class => DI\autowire()->constructorParameter('fontes', DI\get('esteira.fontes_movimentacao')),
         Busca::class => DI\autowire()->constructorParameter('fontes', DI\get('esteira.fontes_busca')),
-        // Só o "vi hoje" pode ser desfeito no núcleo; os módulos registram as suas ações do mesmo jeito.
+        // No núcleo, só o "vi hoje" pode ser desfeito; no Pomodoro, os movimentos das ações; os outros módulos registram as suas do mesmo jeito.
         Auditoria::class => static function (ContainerInterface $c): Auditoria {
             $auditoria = new Auditoria($c->get(DaConta::class), $c->get(Contexto::class), $c->get(Relogio::class), $c->get(Transacao::class));
             $auditoria->registrarDesfazivel(Registro::ACAO_VI_HOJE, static fn (array $linha) => $c->get(Registro::class)->desfazerViHoje($linha));
+            $auditoria->registrarDesfazivel(Movimentos::ACAO, static fn (array $linha) => $c->get(Movimentos::class)->desfazerPelaAuditoria($linha));
             return $auditoria;
         },
         LimiteUsoMiddleware::class => DI\autowire()->constructorParameter('porMinuto', $config['api']['limite_por_minuto']),

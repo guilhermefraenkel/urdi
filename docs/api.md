@@ -293,7 +293,8 @@ Os pontos de encaixe já existem e têm testes (`tests/Integracao/Esteira/Gancho
 - **Movimentação** (`FonteDeMovimentacao`): uma classe que devolve a data mais recente de um item entra em `esteira.fontes_movimentacao`, em `config/container.php`. Assim as anotações podem movimentar o item sem mudar o núcleo.
 - **Busca** (`FonteDeBusca`): uma fonte nova entra em `esteira.fontes_busca`; os resultados aparecem em `/buscar` com o `trecho`.
 - **Pomodoro**: serviços internos, sem passar pela rede:
-  - `Registro::registrarPomodoro($codigo, $acaoPomodoroId)` grava uma linha `pomodoro` no registro e movimenta o item;
+  - `Registro::registrarPomodoro($codigo, $acaoPomodoroId)` grava uma linha `pomodoro` no registro e movimenta o item (o código pode ser de AC, projeto, tarefa ou rotina; nos dois últimos, movimenta o item dono, sem mudar a tarefa nem fechar a rotina);
+  - `Registro::desfazerPomodoro($registroId)` desfaz esse movimento e recalcula o item;
   - `Filas::tarefas()` e `Filas::proximo()` consultam a fila;
   - `Rotinas::fechar('#12', [...])` fecha as rotinas de planejamento pelo código único;
   - `Codigos::resolver()` resolve um código.
