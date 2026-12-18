@@ -29,3 +29,6 @@ composer.phar
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Pacotes de publicação (contêm o .env do servidor)
+/publicacao/
