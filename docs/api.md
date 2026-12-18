@@ -102,7 +102,7 @@ Registro de outra conta responde `nao_encontrado`. Serviços de linha de comando
 
 | Porta | Quem usa | Autenticação | Origem gravada | Extras |
 |---|---|---|---|---|
-| `/api/v1` | integrações e scripts (o servidor MCP é da Urdi Bifrost, v2, AR006-PRJ011) | só `Authorization: Bearer urdi_...` | `api` | limite de uso por token |
+| `/api/v1` | integrações, scripts e o servidor MCP (`/mcp`, que grava a origem `mcp`; veja "Servidor MCP") | só `Authorization: Bearer urdi_...` | `api` | limite de uso por token |
 | `/app/v1` | as telas (JavaScript) | cookie de sessão + `X-CSRF-Token` | `tela` | convites do administrador |
 
 A origem é sempre definida pelo servidor: o cliente não manda `origem_registro`. Um token `so_ver` só faz GET.
@@ -388,6 +388,23 @@ Aviso novo: `concluir_mae` (com `acao_id` e `texto`), quando a última filha tem
 | `vetores_sem_avaliacao` | 409 | definir o dia com elementos anteriores sem avaliação (`detalhes.vetores`) |
 | `vetor_nao_encontrado` | 404 | ligar a um vetor que não existe ou é de outra conta |
 | `ordem_das_recorrentes_incompleta` | 422 | reordenar sem todos os ids |
+
+## Servidor MCP · Urdi Bifrost, etapa 1 (AR006-PRJ011-T002)
+
+O desenho está em `docs/API e MCP -v4.md`, seção 8. Resumo do que existe:
+
+- **Endereço:** `POST /mcp`. Uma mensagem JSON-RPC por pedido, com a resposta em JSON na hora: sem conexão aberta nem sessão (funciona na hospedagem compartilhada). Notificações recebem 202 sem corpo. Versões do protocolo: `2025-06-18`, `2025-03-26` e `2024-11-05`.
+- **Autenticação (etapa 1):** só `Authorization: Bearer urdi_...`, o mesmo token da API. O cookie de sessão é ignorado, e por isso o `/mcp` não usa CSRF. Sem token, 401 `nao_autenticado`. A etapa 2 (OAuth, AR006-PRJ011-T004) parte desse 401.
+- **Como funciona:** cada ferramenta vira um pedido interno a `/api/v1`, pela mesma pilha de middlewares (`App\Services\Mcp\ServidorMcp`). Valem o mesmo token, a mesma permissão (`so_ver` recebe `token_so_ver` ao gravar), o limite de uso por minuto, a `Idempotency-Key` (parâmetro `chave_repeticao`), o histórico e o desfazer. A origem gravada é **`mcp`**.
+- **Métodos:** `initialize`, `ping`, `tools/list`, `tools/call`, `resources/list` e `resources/read`.
+- **Ferramentas:** as 25 da seção 8.2 (`App\Services\Mcp\Catalogo`). Parâmetros: `acao` (quando há mais de uma), `codigo`, `id`, `passo`, `dados` (os campos da API: corpo nas gravações, filtros nas leituras) e `chave_repeticao`. O resultado traz, em texto, o JSON que a API devolveu; erro da API vira `isError: true` com o código neutro e a mensagem traduzida. As descrições, na língua da pessoa, ficam em `lang/<língua>/mcp.json`.
+- **Recursos:** `urdi://fila-do-dia` (JSON da `/fila/tarefas`), `urdi://resumo-do-dia` (JSON da `/pomodoro/dia/resumo`) e `urdi://regras` (Markdown: o resumo do método em `mcp.regras.esteira` e as fichas `conceito.*` do Bragi).
+- **Conectar o Claude Code** (só ele aceita token; o Claude no navegador e no aplicativo esperam a etapa 2):
+  ```
+  php bin/urdi token:criar --email=<e-mail> --nome="Claude Code" --permissao=so_ver
+  claude mcp add --transport http --scope user urdi http://urdi/mcp --header "Authorization: Bearer <token>"
+  ```
+- **Testes:** `tests/Integracao/McpTest.php`.
 
 ## Ganchos para os módulos seguintes
 

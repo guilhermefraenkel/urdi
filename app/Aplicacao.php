@@ -23,6 +23,9 @@ use Slim\Factory\AppFactory;
  */
 final class Aplicacao
 {
+    /** Chave do contêiner com a própria aplicação, para pedidos internos (servidor MCP). */
+    public const MANIPULADOR = 'app.manipulador';
+
     public static function raiz(): string
     {
         return dirname(__DIR__);
@@ -88,6 +91,11 @@ final class Aplicacao
         $app->add(HttpsMiddleware::class);               // 0. HTTPS
 
         (require self::raiz() . '/config/routes.php')($app, $config);
+
+        // O servidor MCP repassa cada ferramenta à API por dentro, pela mesma pilha de middlewares.
+        if ($container instanceof \DI\Container) {
+            $container->set(self::MANIPULADOR, $app);
+        }
 
         return $app;
     }

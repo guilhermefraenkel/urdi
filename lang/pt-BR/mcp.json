@@ -1,0 +1,50 @@
+{
+    "instrucoes": "{marca} é a esteira de produção pessoal da pessoa: áreas da vida, atividades contínuas (AC), projetos, tarefas, rotinas e o método Pomodoro. Antes de agir, leia o recurso urdi://regras e, para saber o que fazer agora, a ferramenta ver_fila. Códigos aparecem em duas formas: o código único (um número, como 1234) e o fragmentado (como AR1-PRJ2-T3); toda ferramenta aceita os dois. Peça o sim da pessoa antes de criar, mudar, mover, encerrar ou apagar algo. Toda gravação devolve auditoria_id, que a ferramenta desfazer usa quando a regra permite. Erros vêm com um código estável e uma mensagem na língua da pessoa.",
+    "parametro": {
+        "acao": "Qual operação fazer.",
+        "codigo": "O código de um item, tarefa, rotina ou área: o número único (1234) ou o fragmentado (AR1-PRJ2-T3).",
+        "id": "O número de uma ação do Pomodoro, de uma tag, de um vetor do dia ou de uma ação recorrente.",
+        "passo": "O número (id) de um passo, como aparece ao ver a tarefa ou a rotina.",
+        "dados": "Os campos da operação (veja a descrição da ferramenta). Nas leituras, são filtros e paginação (pagina, por_pagina).",
+        "chave_repeticao": "Opcional. Uma chave única para esta gravação: repetir o pedido com a mesma chave não grava duas vezes."
+    },
+    "ferramenta": {
+        "ver_fila": "O que fazer agora na {marca}. acao: tarefas (rotinas na fila primeiro, depois as tarefas abertas pela nota do item), acs ou prjs (atividades contínuas ou projetos ativos, da maior nota para a menor), proximo (o primeiro da fila, sem os adiados: o modo foco). dados (filtros opcionais): energia (baixa, media, alta), area, tag, pagina, por_pagina.",
+        "adiar": "Tira uma tarefa ou rotina do modo foco até o fim do dia, sem mudar a nota. codigo: a tarefa ou a rotina. Devolve o próximo da fila.",
+        "por_que_esta_aqui": "Explica a nota de um item ou rotina: o valor de cada fator e uma frase. codigo: o item ou a rotina.",
+        "buscar": "Procura por nome, texto ou código. q: o que procurar. limite: quantos resultados (até 100).",
+        "ver": "Mostra um registro com o que tem dentro. acao: item (AC, projeto ou agrupador, com tarefas e registro), tarefa (com passos), rotina (com checklist) ou area. codigo: o registro.",
+        "areas": "As áreas da vida (Mundos), cada uma com peso de 1 a 3. acao: listar (dados: arquivadas true para ver as arquivadas), criar (dados: nome, peso), editar (codigo; dados: nome, peso, ordem, arquivada).",
+        "tags": "As tags de classificação. acao: listar (dados: arquivadas), criar (dados: nome sem vírgula, descricao, cor #RRGGBB), editar (id; dados: nome, descricao, cor), arquivar (id; dados: arquivada false desarquiva).",
+        "listar_itens": "Lista atividades contínuas, projetos e agrupadores. dados (filtros opcionais): tipo (ac, projeto, agrupador), status (ativo, pausado, ideia, encerrado, descartado), area, tag, agrupador, ac_vinculada, busca, ordem (codigo, nome, nota, movimentacao, criacao, uso_recente), pagina, por_pagina.",
+        "item": "Cria e muda atividades contínuas (AC), projetos e agrupadores. acao: criar (dados: tipo ac, projeto ou agrupador; area; nome; status; prioridade e complexidade de 1 a 5; peso_ac de 1 a 3; agrupador; ac_vinculada; o que faltar vale 1, com aviso), editar (codigo; dados: nome, prioridade, complexidade, peso_ac, agrupador, ac_vinculada), mudar_status (codigo; dados: status ativo, pausado, ideia, encerrado ou descartado; ao encerrar ou descartar com tarefas abertas, decisao_tarefas cancelar ou manter), mover (codigo; dados: area e/ou agrupador), marcar_tags (codigo; dados: tags, a lista completa), registrar_andamento (codigo; dados: texto), vi_hoje (codigo).",
+        "tarefa": "Cria e muda tarefas, sempre de uma AC ou de um projeto (nunca de um agrupador). acao: criar (dados: item, texto, status, energia baixa, media ou alta, prazo AAAA-MM-DD), editar (codigo; dados: texto, energia, prazo), mudar_status (codigo; dados: status a_fazer, em_andamento, feita ou cancelada), mover (codigo; dados: item de destino), vi_hoje (codigo).",
+        "passo_de_tarefa": "Os passos de uma tarefa. codigo: a tarefa. acao: criar (dados: texto), editar (passo; dados: texto), marcar (passo; dados: feito true ou false), reordenar (dados: passos, todos os ids na ordem nova), arquivar (passo).",
+        "listar_rotinas": "Lista as rotinas, com frequência, próxima realização e se estão na fila. dados (filtros opcionais): status (ativa, pausada, encerrada), ac, area, na_fila, pagina, por_pagina.",
+        "rotina": "Cria e muda rotinas, sempre ligadas a uma AC. acao: criar (dados: ac, nome, prioridade, complexidade, frequencia_tipo, frequencia_parametro, frequencia_antecedencia_dias, proxima_realizacao), editar (codigo; os mesmos campos), fechar_agendamento (codigo; dados: status feito, feito_parcialmente ou abandonado, passos com os ids feitos, observacao), aceitar_oferta (codigo), mudar_status (codigo; dados: status ativa, pausada ou encerrada; ao retomar com a data no passado, decisao_recalcular recalcular ou manter), ver_fechamentos (codigo). Tipos de frequência: a_cada_x_horas (parâmetro: horas), diaria, semanal, quinzenal, mensal, bimestral, trimestral, semestral, anual, diaria_na_hora e diaria_antes_da_hora (HH:MM), semanal_no_dia e semanal_antes_do_dia (seg a dom), mensal_no_dia e mensal_antes_do_dia (dia do mês).",
+        "passo_de_rotina": "O checklist de uma rotina. codigo: a rotina. acao: criar (dados: texto), editar (passo; dados: texto), marcar (passo; dados: feito, neste agendamento), reordenar (dados: passos, todos os ids na ordem nova), arquivar (passo).",
+        "historico": "O histórico (Muninn) de qualquer código: as mudanças, quem fez, de onde veio e se ainda pode ser desfeita. codigo: o registro.",
+        "desfazer": "Desfaz uma alteração, quando a regra permite. auditoria_id: o número devolvido pela gravação ou mostrado no histórico.",
+        "ver_preferencias": "Só leitura. acao: preferencias (língua, fuso, notação do código, modo dos nomes, fila curta, visual) ou prioridade (a configuração da fórmula da nota e os perfis prontos).",
+        "pomodoro_semana": "A Meta da Semana (MS) do Pomodoro. acao: ver, definir_ms (dados: texto, ou manter true se a anterior foi mantida), avaliar_ms (dados: desfecho concluida, mantida ou abandonada).",
+        "pomodoro_dia": "Os vetores do dia: a Única Coisa (UC) e até três atividades (3ATV). acao: ver (dados: data AAAA-MM-DD), definir_vetores (dados: uc; atividades, até 3, textos ou objetos com texto e ligada_a_uc), avaliar_vetor (id; dados: avaliacao atendi, parcial ou nao_atendi), resumo (o que andou no dia; dados: data).",
+        "pomodoro_relogio": "O relógio do Pomodoro. acao: ver (o que está acontecendo agora), ver_parametros, listar_blocos (dados: data), programar (abre ou retoma a programação do bloco), iniciar_bloco (exige a triagem feita), estender_bloco (dados: minutos), encerrar_bloco (dados: fim opcional, AAAA-MM-DDTHH:MM), fechar_bloco (dados: marcas, por exemplo 12 andou e 13 nao_tocada; toda ação programada precisa de marca), iniciar_pausa, estender_pausa (dados: minutos), encerrar_pausa (dados: fim opcional).",
+        "pomodoro_acao": "As ações do Pomodoro. acao: criar (dados: texto, lugar bloco, backlog_dia ou roe, item, energia, vetores), ver (id), editar (id; dados: texto, item, energia, vetores), definir_energia (id; dados: energia baixa, media, alta ou null), mover (id; dados: destino bloco, backlog_dia, roe ou descartada; observacao), triar (id; dados: destino), desdobrar (id; dados: filhas, textos ou objetos), marcar (id; dados: marca concluida, andou ou nao_tocada), concluir_mae (id), desfazer (id: desfaz o último movimento), historico (id).",
+        "capturar": "Huginn: anota uma ideia rápida. Com um bloco em execução vira Fuga; fora dele vai para o ROE. texto: a ideia.",
+        "backlog_e_roe": "O Backlog do dia e o ROE (ideias sem prazo). acao: listar_backlog e listar_roe (dados: energia, pagina, por_pagina), espurgar (dados: acoes, os ids a tirar do ROE), promover (id; dados: tipo tarefa com item, ou projeto com area; nome opcional).",
+        "acoes_recorrentes": "Ações que voltam todo dia ao Backlog. acao: listar, criar (dados: texto, item, energia), editar (id; dados: texto, item, energia, ativa), reordenar (dados: acoes, todos os ids na ordem nova).",
+        "indicadores": "Os indicadores do Pomodoro. acao: periodo (dados: periodo bloco, dia, semana ou mes; data AAAA-MM-DD), itens_parados (itens ativos sem movimento há mais de 30 dias)."
+    },
+    "recurso": {
+        "fila_do_dia": "Fila de tarefas de agora",
+        "resumo_do_dia": "Resumo do dia (o que andou)",
+        "regras": "Como a {marca} funciona"
+    },
+    "regras": {
+        "esteira": "A esteira organiza a vida em áreas (Mundos, com peso de 1 a 3). Em cada área há atividades contínuas (AC, que não terminam) e projetos (que terminam); agrupadores só reúnem projetos. Tarefas são passos concretos de uma AC ou de um projeto. Rotinas são recorrentes, ligadas a uma AC, e quando estão na fila vêm antes de tudo. A nota de cada item ativo junta o peso da área, o peso da AC ou do vínculo, a prioridade, a complexidade, a idade e o tempo parado; a fila mostra primeiro o que tem nota maior. Mexer numa tarefa movimenta o item dono dela. O Pomodoro organiza a semana (Meta da Semana), o dia (Única Coisa e até três atividades) e os blocos de trabalho; os conceitos abaixo explicam o método."
+    },
+    "erro": {
+        "acao": "Escolha uma ação: {acoes}.",
+        "falta": "Falta o parâmetro {parametro}."
+    }
+}

@@ -27,9 +27,16 @@ final class NavegadorMiddleware implements MiddlewareInterface
     ) {
     }
 
+    /** A API de integração e o servidor MCP: só por token Bearer, nunca pelo cookie. */
+    public static function caminhoPorToken(ServerRequestInterface $requisicao): bool
+    {
+        $caminho = $requisicao->getUri()->getPath();
+        return str_starts_with($caminho, '/api/') || $caminho === '/mcp';
+    }
+
     public static function porToken(ServerRequestInterface $requisicao): bool
     {
-        return str_starts_with($requisicao->getUri()->getPath(), '/api/')
+        return self::caminhoPorToken($requisicao)
             && preg_match('/^Bearer\s+\S/i', $requisicao->getHeaderLine('Authorization')) === 1;
     }
 

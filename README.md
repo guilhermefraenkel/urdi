@@ -115,6 +115,10 @@ Ficam em outro banco (`METRICAS_DATABASE`, padrão `urdi_metricas`; scripts em `
   - Numa tela nova: passe `ajuda` (a chave da ficha) e, na primeira visita, `dica` ao layout; o "i" de um conceito é `$v->conceito('fuga')`.
   - "Abrir no manual" e Ting já têm lugar no painel, escondidos até existirem (`app/Views/layouts/_captura.php`).
 
+## Servidor MCP (Urdi Bifrost, etapa 1)
+
+Em `POST /mcp`, por token Bearer: 25 ferramentas e 3 recursos que repassam tudo à API, com a origem `mcp`. Para conectar o Claude Code, crie um token (`token:criar`) e rode `claude mcp add --transport http --scope user urdi http://urdi/mcp --header "Authorization: Bearer <token>"`. Detalhes em `docs/api.md` ("Servidor MCP") e o desenho em `docs/API e MCP -v4.md`, seção 8.
+
 ## Testes
 
 ```powershell

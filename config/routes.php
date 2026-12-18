@@ -11,6 +11,7 @@ use App\Controllers\Api\GeralController;
 use App\Controllers\Api\PomodoroController;
 use App\Controllers\Api\RotinasController;
 use App\Controllers\Api\TarefasController;
+use App\Controllers\Api\McpController;
 use App\Controllers\Tela\AcessoController;
 use App\Controllers\Tela\AdminController;
 use App\Controllers\Tela\ConviteController;
@@ -203,6 +204,9 @@ return static function (App $app, array $config): void {
         $api->get('/eu', [EuController::class, 'eu']);
         $operacoes($api);
     })->add(IdempotenciaMiddleware::class)->add(LimiteUsoMiddleware::class)->add(ExigeContaMiddleware::class);
+
+    // Urdi Bifrost: servidor MCP (API e MCP -v4, seção 8), só por token Bearer; cada ferramenta vira um pedido interno a /api/v1
+    $app->post('/mcp', [McpController::class, 'receber'])->add(ExigeContaMiddleware::class);
 
     // API das telas: sessão + CSRF. Convites só existem por esta porta (nunca por token).
     $app->group('/app/v1', function (RouteCollectorProxy $tela) use ($operacoes) {

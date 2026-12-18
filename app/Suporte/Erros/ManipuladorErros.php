@@ -103,7 +103,7 @@ final class ManipuladorErros
     public static function querJson(ServerRequestInterface $requisicao): bool
     {
         $caminho = $requisicao->getUri()->getPath();
-        if (str_starts_with($caminho, '/api/') || str_starts_with($caminho, '/app/')) {
+        if (str_starts_with($caminho, '/api/') || str_starts_with($caminho, '/app/') || $caminho === '/mcp') {
             return true;
         }
         $aceita = $requisicao->getHeaderLine('Accept');

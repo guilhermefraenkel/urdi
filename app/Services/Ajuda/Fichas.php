@@ -34,6 +34,23 @@ final class Fichas
         return $chaves;
     }
 
+    /**
+     * As fichas de um prefixo (ex.: "conceito.") em Markdown corrido, na língua atual: o método da Urdi
+     * explicado para uma IA (recurso urdi://regras do servidor MCP).
+     */
+    public function emTexto(string $prefixo): string
+    {
+        $partes = [];
+        foreach ($this->chaves() as $chave) {
+            if (!str_starts_with($chave, $prefixo)) {
+                continue;
+            }
+            $ficha = $this->ler($chave);
+            $partes[] = '## ' . $ficha['titulo'] . "\n\n" . trim($ficha['resumo'] . "\n\n" . $ficha['texto']);
+        }
+        return implode("\n\n", $partes);
+    }
+
     public function existe(string $chave): bool
     {
         return $this->arquivo($chave) !== null;

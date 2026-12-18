@@ -29,7 +29,8 @@ final class CsrfMiddleware implements MiddlewareInterface
     public function process(ServerRequestInterface $requisicao, RequestHandlerInterface $proximo): ResponseInterface
     {
         if (in_array(strtoupper($requisicao->getMethod()), self::METODOS_SEGUROS, true)
-            || NavegadorMiddleware::porToken($requisicao)) {
+            || NavegadorMiddleware::porToken($requisicao)
+            || $requisicao->getUri()->getPath() === '/mcp') { // só por token: o cookie nem é lido
             return $proximo->handle($requisicao);
         }
 

@@ -9,6 +9,8 @@ use Tests\CasoDeTeste;
 /**
  * Critério 6: toda rota que altera dados recusa pedidos sem token CSRF válido (403, nada gravado).
  * O teste percorre TODAS as rotas registradas: rota nova entra no teste sozinha.
+ * Exceção: o servidor MCP (POST /mcp), que só aceita token Bearer e nunca lê o cookie, como a API;
+ * sem token ele responde 401 (o começo do OAuth do MCP), conferido em testMcpSemTokenRecusaSemCsrf.
  */
 final class CsrfHttpTest extends CasoDeTeste
 {
@@ -21,7 +23,7 @@ final class CsrfHttpTest extends CasoDeTeste
         $rotas = [];
         foreach ($app->getRouteCollector()->getRoutes() as $rota) {
             foreach ($rota->getMethods() as $metodo) {
-                if (in_array($metodo, self::METODOS_QUE_ALTERAM, true)) {
+                if (in_array($metodo, self::METODOS_QUE_ALTERAM, true) && $rota->getPattern() !== '/mcp') {
                     $caminho = self::preencher($rota->getPattern());
                     $rotas[] = [$metodo, $caminho];
                 }
@@ -63,6 +65,16 @@ final class CsrfHttpTest extends CasoDeTeste
                 $resposta = $this->app()->handle($this->pedido($metodo, $caminho, ['Accept' => 'application/json', 'X-CSRF-Token' => $token], []));
                 $this->assertSame(403, $resposta->getStatusCode(), "{$metodo} {$caminho} token inválido");
             }
+        }
+    }
+
+    public function testMcpSemTokenRecusaSemCsrf(): void
+    {
+        $ping = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'];
+        foreach ([[], ['X-CSRF-Token' => 'abc']] as $extra) {
+            $resposta = $this->app()->handle($this->pedido('POST', '/mcp', ['Accept' => 'application/json'] + $extra, $ping));
+            $this->assertSame(401, $resposta->getStatusCode());
+            $this->assertSame('nao_autenticado', $this->json($resposta)['erro']['codigo']);
         }
     }
 
